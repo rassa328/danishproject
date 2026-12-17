@@ -13,6 +13,8 @@ write_set:
   - src/lib/sync-config.ts
   - src/lib/supabase-remote.ts
   - src/lib/sync-boot.ts
+  - src/lib/supabase-remote.test.ts
+  - src/env.d.ts
   - src/lib/strings.ts
   - src/components/Account.svelte
   - src/components/SiteHead.astro
