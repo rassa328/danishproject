@@ -50,6 +50,26 @@ const fullTitle = title === UI.brand ? title : `${title} · ${UI.brand}`;
   })();
 </script>
 
+{/* Cloud sync boot (ADR-004). Bundled, and deliberately tiny: it imports
+    only sync-config, never sync.ts/storage.ts/sync-boot.ts (they would pull
+    the SRS library into every page). Devices not marked active download
+    nothing more. The key is a literal for the same reason; a test in
+    supabase-remote.test.ts keeps it equal to SYNC_META_KEY. */}
+<script>
+  import { SYNC_ENABLED } from '../lib/sync-config.ts';
+
+  if (SYNC_ENABLED) {
+    try {
+      const meta: unknown = JSON.parse(localStorage.getItem('dansk4svensk:sync:v1') ?? 'null');
+      if ((meta as { active?: unknown } | null)?.active === true) {
+        import('../lib/sync-boot.ts').then((m) => m.boot()).catch(() => {});
+      }
+    } catch {
+      /* private mode or a bad record: no sync, the page works as before */
+    }
+  }
+</script>
+
 <meta name="generator" content={Astro.generator} />
 {description && <meta name="description" content={description} />}
 <title>{fullTitle}</title>

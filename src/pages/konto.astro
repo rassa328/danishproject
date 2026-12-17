@@ -1,0 +1,104 @@
+---
+// Optional login + cloud save (ADR-004). With sync off (empty sync-config)
+// the page is one static line and ships no island.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Account from '../components/Account.svelte';
+import { UI } from '../lib/strings.ts';
+import { SYNC_ENABLED } from '../lib/sync-config.ts';
+
+const T = UI.account;
+---
+
+<BaseLayout title={T.title} description={T.description}>
+  <div class="page">
+    <header class="ghost-head">
+      <span class="ghost" aria-hidden="true">Æ Ø Å</span>
+      <h1>{T.title}</h1>
+      <p class="lead">{SYNC_ENABLED ? T.lead : T.notEnabled}</p>
+    </header>
+
+    {
+      SYNC_ENABLED && (
+        <>
+          <Account client:load />
+          <section class="privacy" aria-labelledby="privacy-h">
+            <h2 id="privacy-h">{T.privacyHeading}</h2>
+            <dl>
+              {T.privacy.map((p) => (
+                <div class="item">
+                  <dt>{p.term}</dt>
+                  <dd>{p.text}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        </>
+      )
+    }
+  </div>
+
+  <style>
+    .page {
+      flex: 1;
+      width: min(720px, 92vw);
+      margin: 0 auto;
+      padding: 48px 0 0;
+      position: relative;
+    }
+    .ghost-head {
+      padding: 8px 0 4px;
+    }
+    .page h1 {
+      position: relative;
+      margin: 0;
+      font-family: var(--font-serif);
+      font-weight: 500;
+      font-size: 46px;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      color: var(--ink);
+    }
+    .lead {
+      position: relative;
+      margin: 12px 0 0;
+      max-width: 56ch;
+      font-size: 15px;
+      color: var(--mut1);
+    }
+
+    .privacy {
+      margin-top: 56px;
+    }
+    .privacy h2 {
+      margin: 0 0 8px;
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: 23px;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+      color: var(--ink);
+    }
+    dl {
+      margin: 0;
+    }
+    .item {
+      padding: 14px 0;
+      border-bottom: 1px solid var(--bd2);
+    }
+    .item:last-child {
+      border-bottom: none;
+    }
+    dt {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    dd {
+      margin: 4px 0 0;
+      max-width: 60ch;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--mut2);
+    }
+  </style>
+</BaseLayout>

@@ -18,7 +18,6 @@ write_set:
   - src/lib/strings.ts
   - src/components/Account.svelte
   - src/components/SiteHead.astro
-  - src/components/ProgressSummary.svelte
   - src/layouts/BaseLayout.astro
   - src/pages/konto.astro
   - supabase/
@@ -36,8 +35,9 @@ Optional login. When logged in, progress is saved to a cloud database and
 follows the learner between devices. Without login the site behaves exactly as
 today.
 
-Implementation started 2026-12-17 on the branch above (steps 1–7). Step 8 is
-the user's manual setup; the plan stays active until the live checklist passes.
+**Status 2026-12-17: steps 1–7 are built, tested and pushed.** The feature is
+switched off (empty `sync-config.ts`) until the user has done step 8, the
+manual setup. The plan stays active until the live checklist in Verify passes.
 
 # Decisions already made (user, 2026-12-17)
 
@@ -52,7 +52,8 @@ the user's manual setup; the plan stays active until the live checklist passes.
 # Not in v1
 
 - `missionLog` / `inputLog` (the "Daglig praktik" block is slated for redesign
-  in `docs/plans/TODO.md`; deletions would need tombstones). Kept local, **not
+  in `docs/plans/TODO.md`, and `DailyMission` / `InputLog` are not mounted on
+  any page today; deletions would need tombstones). Kept local, **not
   uploaded**.
 - Imported decks (`dansk4svensk:decks:v1`; no import UI is live today), Zen
   prefs, `dfs-theme`, `activeDeck`.
@@ -185,8 +186,10 @@ Small and additive, no schema bump:
   out, merge on the way in). Exact API is the implementer's call.
 
 After a merge that changed local data, fire `dansk4svensk:synced` on `window`.
-Only `ProgressSummary` re-reads on it in v1 (the visible "it worked" signal);
-the other islands pick the new data up on the next navigation.
+Nothing listens to it in v1: `ProgressSummary`, the island this was meant for,
+is no longer mounted on any page. The visible "it worked" signal is the
+"Senast synkad" line on `/konto`; every other island picks the new data up on
+the next navigation (data is safe either way — see the cache generation above).
 
 # UI
 
@@ -232,8 +235,7 @@ Steps 1–4 need no Supabase account.
 5. `supabase/schema.sql`.
 6. `npm i @supabase/supabase-js` (2.120.1 at time of writing);
    `sync-config.ts`; `supabase-remote.ts`.
-7. Boot script, `Account.svelte`, `konto.astro`, strings, footer link,
-   `ProgressSummary` listener.
+7. Boot script, `Account.svelte`, `konto.astro`, strings, footer link.
 8. User does the manual setup below and supplies URL + publishable key.
 9. Deploy, run the manual checklist, move this plan to `done/`.
 

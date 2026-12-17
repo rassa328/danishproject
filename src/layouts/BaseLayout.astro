@@ -6,6 +6,7 @@ import { withBase } from '../lib/url.ts';
 import { UI } from '../lib/strings.ts';
 import { cardCount } from '../lib/decks.ts';
 import { praksisUniqueCount } from '../lib/praksis.ts';
+import { SYNC_ENABLED } from '../lib/sync-config.ts';
 
 interface Props {
   title: string;
@@ -33,6 +34,14 @@ const totalWords = (cardCount + praksisUniqueCount).toLocaleString('sv-SE');
         <span>{UI.footerProgress}</span>
         <span aria-hidden="true">·</span>
         <a href={withBase('ordlista')}>{UI.footerWordlist(totalWords)}</a>
+        {
+          SYNC_ENABLED && (
+            <>
+              <span aria-hidden="true">·</span>
+              <a href={withBase('konto/')}>{UI.account.footerLink}</a>
+            </>
+          )
+        }
       </footer>
     </div>
     <style>

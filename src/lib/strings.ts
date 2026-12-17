@@ -514,4 +514,61 @@ export const UI = {
     streak: (n: number) => (n === 1 ? '1 dag i rad' : `${n} dagar i rad`),
     streakNone: 'Ingen svit än — repetera i dag för att starta en.',
   },
+
+  // Optional login + cloud save (/konto, ADR-004). The owner reviews this
+  // wording before it ships — the privacy text especially.
+  account: {
+    footerLink: 'konto',
+    title: 'Konto',
+    description: 'Logga in för att spara dina framsteg i molnet och fortsätta på en annan enhet.',
+    lead: 'Valfri inloggning som sparar dina framsteg i molnet, så att de följer med mellan dina enheter.',
+    notEnabled: 'Inloggning är inte aktiverad än. Dina framsteg sparas i den här webbläsaren.',
+    checking: 'Kontrollerar inloggningen…',
+    // Logged out
+    signedOutText:
+      'Utan inloggning fungerar allt som vanligt, och framstegen sparas bara i den här webbläsaren. Loggar du in sparas de också i molnet, så att du kan fortsätta där du slutade på en annan dator eller mobil.',
+    signIn: 'Logga in med Google',
+    signingIn: 'Skickar dig till Google…',
+    // Logged in
+    signedInAs: 'Inloggad som',
+    lastSynced: (when: string) => `Senast synkad ${when}`,
+    neverSynced: 'Inte synkad än',
+    today: (time: string) => `i dag ${time}`,
+    yesterday: (time: string) => `i går ${time}`,
+    syncing: 'Synkar…',
+    syncError: 'Det gick inte att synka just nu. Dina framsteg finns kvar på den här enheten.',
+    outdated: 'Molnet har sparats av en nyare version av sidan. Ladda om sidan för att synka igen.',
+    syncNow: 'Synka nu',
+    signOut: 'Logga ut',
+    deleteAccount: 'Radera konto och molndata',
+    deleteConfirm:
+      'Kontot och allt som sparats i molnet tas bort, och det går inte att ångra. Framstegen i den här webbläsaren finns kvar.',
+    deleteYes: 'Ja, radera',
+    deleteCancel: 'Avbryt',
+    // Quiet one-line notices
+    signedOutNotice: 'Du är utloggad. Dina framsteg finns kvar i den här webbläsaren.',
+    deletedNotice: 'Kontot och molndatan är raderade. Dina framsteg finns kvar i den här webbläsaren.',
+    loginFailed: 'Inloggningen blev inte klar. Försök gärna igen.',
+    actionFailed: 'Det gick inte just nu. Kontrollera anslutningen och försök igen.',
+    // Privacy
+    privacyHeading: 'Om dina uppgifter',
+    privacy: [
+      {
+        term: 'Vad som sparas',
+        text: 'Från Google: din e-postadress, ditt namn, din profilbild och ett konto-id. Från sidan: dina framsteg — vilka ord du har övat och när, klarade lektioner, svit och inställningar. Inloggningstjänsten för dessutom en logg över inloggningar med tid och IP-adress.',
+      },
+      {
+        term: 'Var',
+        text: 'Hos databastjänsten Supabase, på servrar i EU. Själva inloggningen sker hos Google.',
+      },
+      {
+        term: 'Varför',
+        text: 'Bara för att dina framsteg ska följa med mellan dina enheter. Uppgifterna används inte till något annat och delas inte med någon.',
+      },
+      {
+        term: 'Radera',
+        text: 'Knappen ”Radera konto och molndata” tar bort kontot och allt i molnet direkt. Framstegen i webbläsaren finns kvar tills du rensar webbplatsdata i webbläsaren.',
+      },
+    ],
+  },
 } as const;
