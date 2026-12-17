@@ -1,3 +1,3 @@
 Context: Logged-in learners want their progress on every device, but ADR-003 keeps all SRS state in one localStorage store and the site must work unchanged without an account.
 Decision: The optional cloud copy (one Supabase row per user) is a mirror of that single store: localStorage stays primary, and every cloud write is `merge(local, remote at the expected rev)` via `src/lib/sync-merge.ts`, never a plain upload of local.
-Consequence: ADR-003 stands — no feature reads progress from the cloud directly; merge rules must stay deterministic and symmetric, and any future "reset progress" must replace the remote row explicitly or the merge brings the old data back.
+Consequence: ADR-003 stands: no feature reads progress from the cloud directly; merge rules must stay deterministic and symmetric, and any future "reset progress" must replace the remote row explicitly or the merge brings the old data back.

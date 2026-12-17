@@ -319,7 +319,7 @@ describe('sync engine: accounts and guards', () => {
     expect(Object.keys(row['srs'] as object).sort()).toEqual(['mine::produce', 'remote::produce']);
     expect(row).not.toHaveProperty('futureFeature');
 
-    // Second sync: nothing to do — the preserved extras cause no apply or push.
+    // Second sync: nothing to do, the preserved extras cause no apply or push.
     const kvBefore = a.kv.getItem(SRS);
     a.calls.length = 0;
     a.emit.mockClear();

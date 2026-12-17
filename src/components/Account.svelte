@@ -1,6 +1,6 @@
 <script lang="ts">
   // Account island on /konto (ADR-004): log in with Google, see when this
-  // device last synced, log out, delete the account. Calm by design — one
+  // device last synced, log out, delete the account. Calm by design: one
   // quiet status line, no dialogs. Loads the Supabase SDK only when someone
   // may be logged in (or on the login click), via sync-boot.
   import { onMount, tick } from 'svelte';
@@ -171,8 +171,10 @@
       {busy === 'signin' ? T.signingIn : T.signIn}
     </button>
   {:else}
-    <p class="label">{T.signedInAs}</p>
-    <p class="email">{email ?? '—'}</p>
+    {#if email}
+      <p class="label">{T.signedInAs}</p>
+      <p class="email">{email}</p>
+    {/if}
     <p class="synced">{syncedLine}</p>
     <p class="quiet state" role="status">{stateLine}</p>
     {#if notice}

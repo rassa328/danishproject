@@ -1,5 +1,5 @@
-// Cloud sync configuration (ADR-004). Both values are public by design — the
-// publishable key only works within the database's row-level security — so
+// Cloud sync configuration (ADR-004). Both values are public by design (the
+// publishable key only works within the database's row-level security), so
 // they are committed, like the hardcoded `base`, and deploy needs no secrets.
 // Empty = feature off everywhere: no footer link, no network, /konto says so.
 // No imports: the boot script on every page pulls this module in.

@@ -59,7 +59,7 @@ manual setup. The plan stays active until the live checklist in Verify passes.
   prefs, `dfs-theme`, `activeDeck`.
 - Other login providers, realtime push between open tabs, per-record tables.
 
-# Database (draft — goes in `supabase/schema.sql`)
+# Database (draft, goes in `supabase/schema.sql`)
 
 One row per user. Check against current Supabase docs before running.
 
@@ -119,7 +119,7 @@ Pure function `mergeRoots(local, remote)` in `src/lib/sync-merge.ts`.
 
 Required properties (unit-tested): `merge(a, a) = a`; `merge(merge(a, b), b) =
 merge(a, b)`; result is the same whichever side is "local" for all synced
-fields — **including ties** (every rule needs a deterministic, symmetric
+fields, **including ties** (every rule needs a deterministic, symmetric
 tie-break; e.g. two devices whose settings both predate `settingsUpdatedAt`).
 Without that, two devices each keep their own value and push back and forth
 forever. Comparison of two copies is structural, never by JSON string: the
@@ -145,13 +145,13 @@ expectedRev)`) so everything is unit-tested with a fake; only
    device got there first → `pull()` again and repeat from 2, max 3 tries.
 4. Save sync meta.
 
-**A push is always `merge(local, remote at the expected rev)` — never local
+**A push is always `merge(local, remote at the expected rev)`, never local
 alone.** Local can be missing data the remote has (another tab with a stale
 copy can overwrite localStorage), and a plain upload would then delete it from
 the cloud.
 
 Runs: on every page load when logged in; 30 s after the last progress write
-(debounced); on `visibilitychange → hidden` if dirty (best effort — the next
+(debounced); on `visibilitychange → hidden` if dirty (best effort: the next
 page load finishes it).
 
 Local bookkeeping key `dansk4svensk:sync:v1`:
@@ -159,7 +159,7 @@ Local bookkeeping key `dansk4svensk:sync:v1`:
 
 Account rules:
 
-- First login on a device (no `lastUserId`): **merge** — progress made before
+- First login on a device (no `lastUserId`): **merge**: progress made before
   logging in is adopted into the account.
 - Login as a different user than `lastUserId`: stash the local blob to
   `dansk4svensk:srs:v1:pre-reset` (existing mechanism) and **replace** local
@@ -176,7 +176,7 @@ Small and additive, no schema bump:
 - `settingsUpdatedAt?: number` on `SrsRoot`, stamped in `setSettings`.
 - A dirty marker (`dansk4svensk:srs:dirty`, a changing token) written with
   every SRS save. Sync clears it only if the token is unchanged since it built
-  the upload — so a grade made mid-push is not lost.
+  the upload, so a grade made mid-push is not lost.
 - `onSrsWrite(cb)` module-level listeners (drives the 30 s debounce).
 - A module-level cache generation, bumped on every SRS save (and by sync
   after it writes merged data): every other `Store` instance on the page drops
@@ -189,7 +189,7 @@ After a merge that changed local data, fire `dansk4svensk:synced` on `window`.
 Nothing listens to it in v1: `ProgressSummary`, the island this was meant for,
 is no longer mounted on any page. The visible "it worked" signal is the
 "Senast synkad" line on `/konto`; every other island picks the new data up on
-the next navigation (data is safe either way — see the cache generation above).
+the next navigation (data is safe either way, see the cache generation above).
 
 # UI
 
@@ -200,7 +200,7 @@ the next navigation (data is safe either way — see the cache generation above)
   - Sync failure: one quiet line; progress is still on the device.
   - Privacy text on the same page: what is stored (Google e-mail + id,
     progress data), where (Supabase, EU region), how to delete it.
-- Entry point: a "Konto" link in the `BaseLayout` footer. Not in the nav —
+- Entry point: a "Konto" link in the `BaseLayout` footer. Not in the nav:
   `Nav.astro` notes the row is already at its limit at 320 px.
 - All copy in `src/lib/strings.ts`, Swedish. **User approves the wording**
   (privacy text especially) before it ships.
@@ -217,7 +217,7 @@ the next navigation (data is safe either way — see the cache generation above)
   the Supabase adapter, the engine and the runner, and is what `Account.svelte`
   talks to.
 - OAuth: PKCE flow, `redirectTo` = `https://rassa328.github.io/danishproject/konto/`
-  — **with** the trailing slash, so GitHub Pages serves it directly instead of
+  (**with** the trailing slash), so GitHub Pages serves it directly instead of
   redirecting and risking the `?code=` parameter.
 
 No audible Danish text is added, so the audio-generation procedure does not
@@ -239,7 +239,7 @@ Steps 1–4 need no Supabase account.
 8. User does the manual setup below and supplies URL + publishable key.
 9. Deploy, run the manual checklist, move this plan to `done/`.
 
-# Manual setup (user — cannot be done by an agent)
+# Manual setup (user; cannot be done by an agent)
 
 1. supabase.com → new project, **EU region** (Stockholm if offered), free plan.
 2. SQL editor → run `supabase/schema.sql`.

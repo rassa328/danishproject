@@ -53,7 +53,7 @@ export function createSupabaseRemote(client: SupabaseClient): SupabaseRemote {
   /** The session's user, or null ONLY when there is definitely no session.
    *  getSession() reports a refresh it could not do (offline with an expired
    *  access token, a 5xx) as `{ session: null, error }` while keeping the
-   *  session stored — that is "unknown", not "logged out", so it throws. */
+   *  session stored. That is "unknown", not "logged out", so it throws. */
   async function sessionUser(): Promise<{ id: string; email: string | null } | null> {
     const first = await auth.getSession();
     let result = first;

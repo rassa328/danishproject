@@ -1,6 +1,6 @@
 // Cloud sync engine + runner (ADR-004). localStorage stays primary; the cloud
 // row is a mirror. Written against a tiny `Remote` interface so vitest drives
-// it with a fake — only supabase-remote.ts imports the SDK. DOM-free: timers
+// it with a fake; only supabase-remote.ts imports the SDK. DOM-free: timers
 // and event targets are injected; nothing runs at module top level.
 import {
   Store,
@@ -123,7 +123,7 @@ export function createSyncEngine(opts: SyncEngineOptions): SyncEngine {
   const maxAttempts = opts.maxAttempts ?? MAX_PUSH_ATTEMPTS;
 
   // The last remote copy seen this page life (pulled or pushed), normalised.
-  // Pushes are always merge(local, THIS at its rev) — never local alone.
+  // Pushes are always merge(local, THIS at its rev), never local alone.
   let cached: { rev: number; root: SyncedRoot } | null = null;
   let cachedFor: string | null = null;
 

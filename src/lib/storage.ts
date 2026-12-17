@@ -86,7 +86,7 @@ export interface SrsRoot {
   firstRunAt: number | null;
   streak: { lastReviewIso: string; current: number } | null;
   settings: Settings;
-  /** ms epoch of the last setSettings — the cloud-sync merge keeps the newer
+  /** ms epoch of the last setSettings: the cloud-sync merge keeps the newer
    *  settings object. Additive (no schema bump); missing reads as 0. */
   settingsUpdatedAt?: number;
   // Phase 6 — added without a schema bump (predates the MIGRATIONS ladder,
@@ -358,7 +358,7 @@ export class Store {
     this.srsGen = -1; // force a re-read on this load
     return structuredClone(this.loadSrs());
   }
-  /** Write a merged root WITHOUT marking dirty or notifying onSrsWrite —
+  /** Write a merged root WITHOUT marking dirty or notifying onSrsWrite:
    *  the data came from sync, so re-syncing it would loop. */
   syncApply(root: SrsRoot): WriteResult {
     this.adoptRoot(structuredClone(root));
@@ -663,7 +663,7 @@ export class Store {
 
 /** Run a blob from elsewhere (the cloud copy) through the same ladder the
  *  stored blob uses: upgraded/unchanged blob, or null when unmigratable.
- *  A NEWER version is returned unchanged — check `schemaVersion` against
+ *  A NEWER version is returned unchanged: check `schemaVersion` against
  *  SRS_SCHEMA_VERSION first. */
 export function migrateSrsBlob(value: unknown): unknown {
   if (typeof value !== 'object' || value === null) return null;

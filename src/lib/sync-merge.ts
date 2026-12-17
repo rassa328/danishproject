@@ -31,7 +31,7 @@ type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
-/** JSON with sorted keys — a stable total order for last-resort tie-breaks. */
+/** JSON with sorted keys: a stable total order for last-resort tie-breaks. */
 export function canonicalJson(v: unknown): string {
   if (Array.isArray(v)) return `[${v.map((x) => canonicalJson(x === undefined ? null : x)).join(',')}]`;
   if (isObj(v)) {
@@ -98,7 +98,7 @@ function normSettings(v: unknown): Settings {
 
 /** Project any value onto the synced shape. Never throws: whatever is not
  *  usable (wrong type, malformed record) is treated as empty / default.
- *  Does NOT check `schemaVersion` — run `prepareRemote` on cloud data first. */
+ *  Does NOT check `schemaVersion`: run `prepareRemote` on cloud data first. */
 export function toSynced(v: unknown): SyncedRoot {
   const o = isObj(v) ? v : {};
   const srs: Record<string, SrsRecord> = {};
@@ -144,7 +144,7 @@ export type RemoteCheck =
 /** Gate cloud data before merging. A NEWER schema than this build is never
  *  merged or overwritten (sync stops, the page asks for a reload). An older
  *  one goes through the storage migration ladder. Data that is not even an
- *  object, or has no numeric `schemaVersion`, is normalised as current —
+ *  object, or has no numeric `schemaVersion`, is normalised as current:
  *  this build always stamps the version, so such a row is damage, not age. */
 export function prepareRemote(data: unknown): RemoteCheck {
   if (!isObj(data) || !isNum(data['schemaVersion'])) return { kind: 'ok', root: toSynced(data) };
@@ -253,7 +253,7 @@ export function mergeSynced(aIn: unknown, bIn: unknown): SyncedRoot {
  *  fields laid over it. Sync never deletes local data it doesn't understand:
  *  unknown root keys (and the device-only `missionLog`, `inputLog`,
  *  `activeDeck`) stay, and local SRS records the normaliser rejects are kept
- *  as they are. None of that is uploaded — the upload is `toSynced(merged)`. */
+ *  as they are. None of that is uploaded: the upload is `toSynced(merged)`. */
 export function mergeRoots(local: SrsRoot, remote: unknown): SrsRoot {
   const merged = mergeSynced(local, remote);
   const root = structuredClone(local) as unknown as Obj;

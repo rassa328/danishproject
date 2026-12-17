@@ -516,7 +516,7 @@ export const UI = {
   },
 
   // Optional login + cloud save (/konto, ADR-004). The owner reviews this
-  // wording before it ships — the privacy text especially.
+  // wording before it ships, the privacy text especially.
   account: {
     footerLink: 'konto',
     title: 'Konto',
@@ -555,7 +555,7 @@ export const UI = {
     privacy: [
       {
         term: 'Vad som sparas',
-        text: 'Från Google: din e-postadress, ditt namn, din profilbild och ett konto-id. Från sidan: dina framsteg — vilka ord du har övat och när, klarade lektioner, svit och inställningar. Inloggningstjänsten för dessutom en logg över inloggningar med tid och IP-adress.',
+        text: 'Från Google: din e-postadress, ditt namn, din profilbild och ett konto-id. Från sidan: dina framsteg, det vill säga vilka ord du har övat och när, klarade lektioner, svit och inställningar. Inloggningstjänsten för dessutom en logg över inloggningar med tid och IP-adress.',
       },
       {
         term: 'Var',
