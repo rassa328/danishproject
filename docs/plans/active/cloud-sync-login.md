@@ -12,6 +12,7 @@ write_set:
   - src/lib/sync.test.ts
   - src/lib/sync-config.ts
   - src/lib/supabase-remote.ts
+  - src/lib/sync-boot.ts
   - src/lib/strings.ts
   - src/components/Account.svelte
   - src/components/SiteHead.astro
@@ -33,9 +34,8 @@ Optional login. When logged in, progress is saved to a cloud database and
 follows the learner between devices. Without login the site behaves exactly as
 today.
 
-Not started. If implementation happens on another branch, update `branch:`
-above first (`plans:check` fails on a branch it cannot resolve, and after 7
-days without commits on the named branch).
+Implementation started 2026-12-17 on the branch above (steps 1–7). Step 8 is
+the user's manual setup; the plan stays active until the live checklist passes.
 
 # Decisions already made (user, 2026-12-17)
 
@@ -116,7 +116,11 @@ Pure function `mergeRoots(local, remote)` in `src/lib/sync-merge.ts`.
 
 Required properties (unit-tested): `merge(a, a) = a`; `merge(merge(a, b), b) =
 merge(a, b)`; result is the same whichever side is "local" for all synced
-fields. These are what make repeated syncs and retries safe.
+fields — **including ties** (every rule needs a deterministic, symmetric
+tie-break; e.g. two devices whose settings both predate `settingsUpdatedAt`).
+Without that, two devices each keep their own value and push back and forth
+forever. Comparison of two copies is structural, never by JSON string: the
+database's `jsonb` column reorders keys.
 
 Schema guard: an older remote blob goes through the existing `migrate` ladder;
 a remote blob with a **newer** `schemaVersion` than this build is neither
@@ -128,13 +132,20 @@ Written against a small `Remote` interface (`head()`, `pull()`, `push(data,
 expectedRev)`) so everything is unit-tested with a fake; only
 `supabase-remote.ts` imports the SDK.
 
-1. `head()` → remote `rev` (tiny request). Same as last synced `rev` and
-   nothing dirty locally → done.
-2. `rev` changed → `pull()`, merge into local, write localStorage.
-3. Local has anything the remote lacks → `push` with `rev = expected` filter
-   (optimistic lock). Zero rows updated = another device got there first →
-   restart from 1, max 3 tries.
+1. First run on a page: `head()` → remote `rev` (tiny request). Same as last
+   synced `rev` and nothing dirty locally → done. Otherwise `pull()` and keep
+   the result in memory for the rest of the page's life.
+2. Merge the in-memory remote copy into local (read → merge → write is one
+   synchronous step); write localStorage if local changed.
+3. Merged result has anything the remote copy lacks → `push` with
+   `rev = expected` filter (optimistic lock). Zero rows updated = another
+   device got there first → `pull()` again and repeat from 2, max 3 tries.
 4. Save sync meta.
+
+**A push is always `merge(local, remote at the expected rev)` — never local
+alone.** Local can be missing data the remote has (another tab with a stale
+copy can overwrite localStorage), and a plain upload would then delete it from
+the cloud.
 
 Runs: on every page load when logged in; 30 s after the last progress write
 (debounced); on `visibilitychange → hidden` if dirty (best effort — the next
@@ -164,10 +175,10 @@ Small and additive, no schema bump:
   every SRS save. Sync clears it only if the token is unchanged since it built
   the upload — so a grade made mid-push is not lost.
 - `onSrsWrite(cb)` module-level listeners (drives the 30 s debounce).
-- A module-level cache generation: after sync writes merged data, every
-  `Store` instance on the page drops its cached root on next access. Eight
-  islands each hold their own `Store`; without this a stale instance's next
-  grade would overwrite the merged blob.
+- A module-level cache generation, bumped on every SRS save (and by sync
+  after it writes merged data): every other `Store` instance on the page drops
+  its cached root on next access. Eight islands each hold their own `Store`;
+  without this a stale instance's next grade would overwrite the merged blob.
 - Snapshot/apply entry points for sync (strip the not-synced fields on the way
   out, merge on the way in). Exact API is the implementer's call.
 
@@ -195,7 +206,11 @@ the other islands pick the new data up on the next navigation.
   committed constants (both are public by design; same approach as the
   hardcoded `base`). Empty constants = feature off: no link, no network. This
   lets the code ship before the Supabase project exists, and `deploy.yml` needs
-  no secrets.
+  no secrets. `PUBLIC_SUPABASE_URL` / `PUBLIC_SUPABASE_KEY` env vars override
+  the constants for local testing only.
+- `src/lib/sync-boot.ts` is the one module the boot script imports: it wires
+  the Supabase adapter, the engine and the runner, and is what `Account.svelte`
+  talks to.
 - OAuth: PKCE flow, `redirectTo` = `https://rassa328.github.io/danishproject/konto/`
   — **with** the trailing slash, so GitHub Pages serves it directly instead of
   redirecting and risking the `?code=` parameter.
