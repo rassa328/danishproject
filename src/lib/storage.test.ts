@@ -1,5 +1,19 @@
-import { describe, it, expect } from 'vitest';
-import { Store, memoryKV, DEFAULT_SETTINGS, DIRECTIONS, MIGRATIONS, type KV } from './storage.ts';
+import { describe, it, expect, vi } from 'vitest';
+import {
+  Store,
+  memoryKV,
+  DEFAULT_SETTINGS,
+  DIRECTIONS,
+  MIGRATIONS,
+  SRS_DIRTY_KEY,
+  SRS_SCHEMA_VERSION,
+  bumpSrsGeneration,
+  emptySrsRoot,
+  migrateSrsBlob,
+  onSrsWrite,
+  type KV,
+  type SrsRoot,
+} from './storage.ts';
 import { Rating } from './srs.ts';
 import type { Card } from './vocab.ts';
 
@@ -339,5 +353,185 @@ describe('Store: non-destructive deck merge (the data-integrity contract)', () =
     expect(s2.importBackup(blob).ok).toBe(true);
     expect(s2.getRecord('v1', 'produce')?.reps).toBe(1);
     expect(s2.getImportedDeck('mine').length).toBe(1);
+  });
+});
+
+describe('Store: hooks for cloud sync', () => {
+  it('setSettings stamps settingsUpdatedAt (injectable clock)', () => {
+    const kv = memoryKV();
+    new Store(kv).setSettings({ newPerDay: 3 }, 1234);
+    expect(new Store(kv).syncSnapshot().settingsUpdatedAt).toBe(1234);
+  });
+
+  it('every normal save writes a NEW dirty token; clear only if unchanged', () => {
+    const kv = memoryKV();
+    const s = new Store(kv);
+    expect(s.dirtyToken()).toBeNull();
+    s.grade('v1', 'produce', Rating.Good, T0);
+    const t1 = s.dirtyToken();
+    expect(t1).not.toBeNull();
+    s.markLessonComplete('l1', 1);
+    const t2 = s.dirtyToken();
+    expect(t2).not.toBe(t1);
+    expect(s.clearDirtyToken(t1!)).toBe(false); // a write landed since t1
+    expect(kv.getItem(SRS_DIRTY_KEY)).toBe(t2);
+    expect(s.clearDirtyToken(t2!)).toBe(true);
+    expect(s.dirtyToken()).toBeNull();
+  });
+
+  it('onSrsWrite fires after saves, unsubscribes, and a throwing listener never breaks the save', () => {
+    const kv = memoryKV();
+    const s = new Store(kv);
+    const seen = vi.fn();
+    const offBad = onSrsWrite(() => {
+      throw new Error('boom');
+    });
+    const off = onSrsWrite(seen);
+    try {
+      expect(s.grade('v1', 'produce', Rating.Good, T0).result.ok).toBe(true);
+      expect(seen).toHaveBeenCalledTimes(1);
+      expect(new Store(kv).getRecord('v1', 'produce')).not.toBeNull();
+    } finally {
+      off();
+      offBad();
+    }
+    s.grade('v2', 'produce', Rating.Good, T0);
+    expect(seen).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failed save neither marks dirty nor notifies', () => {
+    const seen = vi.fn();
+    const off = onSrsWrite(seen);
+    const kv: KV = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('nope');
+      },
+      removeItem: () => {},
+    };
+    try {
+      const s = new Store(kv);
+      expect(s.grade('v1', 'produce', Rating.Good, T0).result.ok).toBe(false);
+      expect(seen).not.toHaveBeenCalled();
+    } finally {
+      off();
+    }
+  });
+
+  it('cache generation: a stale instance re-reads before its next write (no lost grades)', () => {
+    const kv = memoryKV();
+    const a = new Store(kv);
+    const b = new Store(kv);
+    a.getSettings(); // both islands have cached the root
+    b.getSettings();
+    a.grade('v1', 'produce', Rating.Good, T0);
+    b.grade('v2', 'produce', Rating.Good, T0); // must not overwrite a's grade
+    const fresh = new Store(kv);
+    expect(fresh.getRecord('v1', 'produce')).not.toBeNull();
+    expect(fresh.getRecord('v2', 'produce')).not.toBeNull();
+  });
+
+  it('the instance that just saved does not re-read itself', () => {
+    const kv = memoryKV();
+    const getItem = vi.spyOn(kv, 'getItem');
+    const s = new Store(kv);
+    s.grade('v1', 'produce', Rating.Good, T0);
+    const reads = getItem.mock.calls.filter(([k]) => k === 'dansk4svensk:srs:v1').length;
+    s.grade('v1', 'produce', Rating.Good, T0);
+    s.getRecord('v1', 'produce');
+    expect(getItem.mock.calls.filter(([k]) => k === 'dansk4svensk:srs:v1').length).toBe(reads);
+  });
+
+  it('bumpSrsGeneration makes instances pick up an outside write (another tab)', () => {
+    const kv = memoryKV();
+    const s = new Store(kv);
+    expect(s.getSettings().newPerDay).toBe(DEFAULT_SETTINGS.newPerDay);
+    kv.setItem(
+      'dansk4svensk:srs:v1',
+      JSON.stringify({ ...emptySrsRoot(), settings: { ...DEFAULT_SETTINGS, newPerDay: 77 } }),
+    );
+    expect(s.getSettings().newPerDay).toBe(DEFAULT_SETTINGS.newPerDay); // still cached
+    bumpSrsGeneration();
+    expect(s.getSettings().newPerDay).toBe(77);
+  });
+
+  it('syncSnapshot is a fresh, detached copy', () => {
+    const kv = memoryKV();
+    const s = new Store(kv);
+    s.getSettings();
+    kv.setItem('dansk4svensk:srs:v1', JSON.stringify({ ...emptySrsRoot(), onboarded: true }));
+    const snap = s.syncSnapshot();
+    expect(snap.onboarded).toBe(true);
+    snap.onboarded = false;
+    expect(s.syncSnapshot().onboarded).toBe(true);
+  });
+
+  it('syncApply writes and invalidates other instances, without dirty or notify', () => {
+    const kv = memoryKV();
+    const seen = vi.fn();
+    const off = onSrsWrite(seen);
+    try {
+      const other = new Store(kv);
+      other.getSettings();
+      const s = new Store(kv);
+      const root: SrsRoot = { ...emptySrsRoot(), lessonsCompleted: { l1: 5 } };
+      expect(s.syncApply(root).ok).toBe(true);
+      expect(s.dirtyToken()).toBeNull();
+      expect(seen).not.toHaveBeenCalled();
+      expect(other.isLessonComplete('l1')).toBe(true);
+      // The applied root is not aliased to the caller's object.
+      root.lessonsCompleted['l2'] = 1;
+      expect(s.isLessonComplete('l2')).toBe(false);
+    } finally {
+      off();
+    }
+  });
+
+  it('syncReplace stashes the current blob to :pre-reset first', () => {
+    const kv = memoryKV();
+    const s = new Store(kv);
+    s.grade('v1', 'produce', Rating.Good, T0);
+    const before = kv.getItem('dansk4svensk:srs:v1');
+    expect(s.syncReplace(emptySrsRoot()).ok).toBe(true);
+    expect(kv.getItem('dansk4svensk:srs:v1:pre-reset')).toBe(before);
+    expect(s.getRecord('v1', 'produce')).toBeNull();
+  });
+
+  it('importBackup counts as a normal write (dirty + notify)', () => {
+    const src = new Store(memoryKV());
+    src.grade('v1', 'produce', Rating.Good, T0);
+    const blob = src.exportBackup();
+    const seen = vi.fn();
+    const off = onSrsWrite(seen);
+    try {
+      const s = new Store(memoryKV());
+      s.getSettings();
+      expect(s.importBackup(blob).ok).toBe(true);
+      expect(seen).toHaveBeenCalledTimes(1);
+      expect(s.dirtyToken()).not.toBeNull();
+      expect(s.getRecord('v1', 'produce')?.reps).toBe(1);
+    } finally {
+      off();
+    }
+  });
+
+  it('migrateSrsBlob: current passes, newer is returned unchanged, unmigratable is null', () => {
+    expect(migrateSrsBlob({ schemaVersion: SRS_SCHEMA_VERSION, srs: {} })).toEqual({
+      schemaVersion: SRS_SCHEMA_VERSION,
+      srs: {},
+    });
+    expect(migrateSrsBlob({ schemaVersion: SRS_SCHEMA_VERSION + 1 })).toEqual({
+      schemaVersion: SRS_SCHEMA_VERSION + 1,
+    });
+    expect(migrateSrsBlob({ schemaVersion: 0 })).toBeNull();
+    expect(migrateSrsBlob('nope')).toBeNull();
+    MIGRATIONS[0] = (old) => ({ ...(old as object), srs: { moved: true } });
+    try {
+      const input = { schemaVersion: 0 };
+      expect(migrateSrsBlob(input)).toEqual({ schemaVersion: SRS_SCHEMA_VERSION, srs: { moved: true } });
+      expect(input).toEqual({ schemaVersion: 0 }); // caller's value untouched
+    } finally {
+      delete MIGRATIONS[0];
+    }
   });
 });

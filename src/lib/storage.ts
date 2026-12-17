@@ -86,6 +86,9 @@ export interface SrsRoot {
   firstRunAt: number | null;
   streak: { lastReviewIso: string; current: number } | null;
   settings: Settings;
+  /** ms epoch of the last setSettings — the cloud-sync merge keeps the newer
+   *  settings object. Additive (no schema bump); missing reads as 0. */
+  settingsUpdatedAt?: number;
   // Phase 6 — added without a schema bump (predates the MIGRATIONS ladder,
   // which has since made bumps non-destructive); read defensively (?? / ??=)
   // since older saved blobs won't have them.
@@ -115,6 +118,40 @@ export interface WriteResult {
 const SRS_KEY = 'dansk4svensk:srs:v1';
 const DECKS_KEY = 'dansk4svensk:decks:v1';
 const SCHEMA_VERSION = 1;
+
+/** The SRS key (cross-tab `storage` events) and the schema this build writes. */
+export const SRS_STORAGE_KEY = SRS_KEY;
+export const SRS_SCHEMA_VERSION = SCHEMA_VERSION;
+/** Changes on every normal SRS save; cloud sync clears it only if it still
+ *  holds the token seen when the upload was built (a grade made mid-push
+ *  keeps the store dirty). */
+export const SRS_DIRTY_KEY = 'dansk4svensk:srs:dirty';
+
+// ---- module-level coordination between Store instances (one per island) ----
+
+// Bumped on every SRS save: an instance whose cached root is from an older
+// generation re-reads, so a stale island can't overwrite a newer blob.
+let srsGeneration = 0;
+/** Invalidate every Store's cached root (e.g. another tab wrote the key). */
+export function bumpSrsGeneration(): void {
+  srsGeneration++;
+}
+
+const writeListeners = new Set<() => void>();
+/** Called after every successful normal SRS save (not after sync's own
+ *  writes, or sync would trigger itself). Returns an unsubscribe. */
+export function onSrsWrite(cb: () => void): () => void {
+  writeListeners.add(cb);
+  return () => {
+    writeListeners.delete(cb);
+  };
+}
+
+let tokenSeq = 0;
+// Time + counter + random: unique per save even within one millisecond and
+// across tabs.
+const newDirtyToken = (): string =>
+  `${Date.now().toString(36)}.${(++tokenSeq).toString(36)}.${Math.random().toString(36).slice(2, 8)}`;
 
 /** Stepwise schema migrations: MIGRATIONS[n] upgrades a version-n blob to n+1.
  *  When SCHEMA_VERSION bumps, register a rung here instead of letting old blobs
@@ -221,6 +258,7 @@ function browserKV(): KV {
 export class Store {
   private kv: KV;
   private srsRoot?: SrsRoot;
+  private srsGen = -1;
 
   constructor(kv: KV = browserKV()) {
     this.kv = kv;
@@ -274,11 +312,82 @@ export class Store {
 
   // ---- SRS root (cached in memory; write-through on change) ----
   private loadSrs(): SrsRoot {
-    if (!this.srsRoot) this.srsRoot = this.read<SrsRoot>(SRS_KEY, defaultSrsRoot);
+    if (!this.srsRoot || this.srsGen !== srsGeneration) {
+      this.srsRoot = this.read<SrsRoot>(SRS_KEY, defaultSrsRoot);
+      this.srsGen = srsGeneration;
+    }
     return this.srsRoot;
   }
+  /** Persist the cached root; on success bump the generation (this instance
+   *  stays current, so it doesn't needlessly re-read itself). */
+  private persistSrs(): WriteResult {
+    const r = this.write(SRS_KEY, this.loadSrs());
+    if (r.ok) this.srsGen = ++srsGeneration;
+    return r;
+  }
+  /** A normal (user-driven) save: persist, mark dirty, notify listeners. */
   private saveSrs(): WriteResult {
-    return this.write(SRS_KEY, this.loadSrs());
+    const r = this.persistSrs();
+    if (!r.ok) return r;
+    try {
+      this.kv.setItem(SRS_DIRTY_KEY, newDirtyToken());
+    } catch {
+      /* a lost dirty mark only delays sync to the next page load */
+    }
+    for (const cb of [...writeListeners]) {
+      try {
+        cb();
+      } catch {
+        /* a listener must never break the save */
+      }
+    }
+    return r;
+  }
+
+  /** Replace the cached root, marked current so the next load keeps it
+   *  instead of re-reading the old stored blob. */
+  private adoptRoot(root: SrsRoot): void {
+    this.srsRoot = root;
+    this.srsGen = srsGeneration;
+  }
+
+  // ---- entry points for cloud sync (src/lib/sync.ts) ----
+
+  /** Fresh copy of the stored root (bypasses a possibly stale cache). */
+  syncSnapshot(): SrsRoot {
+    this.srsGen = -1; // force a re-read on this load
+    return structuredClone(this.loadSrs());
+  }
+  /** Write a merged root WITHOUT marking dirty or notifying onSrsWrite —
+   *  the data came from sync, so re-syncing it would loop. */
+  syncApply(root: SrsRoot): WriteResult {
+    this.adoptRoot(structuredClone(root));
+    return this.persistSrs();
+  }
+  /** Account switch: stash the current blob to `:pre-reset`, then write
+   *  `root` in its place (same no-dirty/no-notify rules as syncApply). */
+  syncReplace(root: SrsRoot): WriteResult {
+    this.stashPreReset(SRS_KEY);
+    return this.syncApply(root);
+  }
+  /** Current dirty token, or null when nothing changed since the last sync. */
+  dirtyToken(): string | null {
+    try {
+      return this.kv.getItem(SRS_DIRTY_KEY);
+    } catch {
+      return null;
+    }
+  }
+  /** Clear the dirty mark only if it still equals `token`. Returns whether
+   *  it was cleared. */
+  clearDirtyToken(token: string): boolean {
+    try {
+      if (this.kv.getItem(SRS_DIRTY_KEY) !== token) return false;
+      this.kv.removeItem(SRS_DIRTY_KEY);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   getSettings(): Settings {
@@ -291,9 +400,10 @@ export class Store {
     for (const k of numKeys) if (!Number.isFinite(s[k])) s[k] = DEFAULT_SETTINGS[k];
     return s;
   }
-  setSettings(patch: Partial<Settings>): WriteResult {
+  setSettings(patch: Partial<Settings>, now: number = Date.now()): WriteResult {
     const root = this.loadSrs();
     root.settings = { ...root.settings, ...patch };
+    root.settingsUpdatedAt = now;
     return this.saveSrs();
   }
 
@@ -538,7 +648,7 @@ export class Store {
       // An un-upgradeable import must not silently destroy the CURRENT data
       // it is about to overwrite — stash the stored blob first.
       if (migrated === null) this.stashPreReset(SRS_KEY);
-      this.srsRoot = migrated ?? defaultSrsRoot();
+      this.adoptRoot(migrated ?? defaultSrsRoot());
       const r = this.saveSrs();
       if (!r.ok) return r;
     }
@@ -549,6 +659,26 @@ export class Store {
     }
     return { ok: true };
   }
+}
+
+/** Run a blob from elsewhere (the cloud copy) through the same ladder the
+ *  stored blob uses: upgraded/unchanged blob, or null when unmigratable.
+ *  A NEWER version is returned unchanged — check `schemaVersion` against
+ *  SRS_SCHEMA_VERSION first. */
+export function migrateSrsBlob(value: unknown): unknown {
+  if (typeof value !== 'object' || value === null) return null;
+  return migrate(structuredClone(value) as { schemaVersion?: number });
+}
+
+/** A fresh default root (e.g. local state for an account with no cloud row). */
+export function emptySrsRoot(): SrsRoot {
+  return defaultSrsRoot();
+}
+
+/** The real browser backend, or memory when localStorage is unavailable.
+ *  Call only at runtime, never at module top level. */
+export function defaultKV(): KV {
+  return browserKV();
 }
 
 /** Walk the MIGRATIONS ladder from the blob's version up to SCHEMA_VERSION.
