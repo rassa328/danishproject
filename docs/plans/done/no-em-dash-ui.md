@@ -2,7 +2,7 @@
 title: Remove em dashes from the site interface
 owner: rasmus (Claude Code)
 branch: claude/nice-gates-rbxjmr
-status: active
+status: done
 write_set:
   - src/components/DrillEngine.svelte
   - src/components/FlashcardReviewer.svelte
@@ -14,6 +14,7 @@ write_set:
   - src/lib/word-audio.ts
   - src/pages/404.astro
   - src/pages/index.astro
+  - src/content/lessons/01-stoed.mdx
 verify: npx astro check ; npm test ; npm run build ; no U+2014 in dist/_astro/*.js or in built HTML outside lesson prose and word-list data
 opened: 2026-12-17
 ---
@@ -34,6 +35,8 @@ scope here.
   same branch), so it is not repeated in this write set.
 - Out: lesson prose under `src/content/lessons/`, the deck CSVs, audio, code
   comments, tests' own comments, docs and old plans.
+  One exception: the caption above the minimal-pairs widget in lesson 01 is
+  widget chrome set from the lesson file, so that one line is fixed too.
 - Danish text that has a recorded clip is never changed (its clip is keyed by
   the text).
 
@@ -48,3 +51,11 @@ fits the spot. Tests that assert changed copy are updated to match.
 
 `npm run build` output has no U+2014 in any JS chunk, and none in the built
 HTML outside lesson prose and word-list data; tests and typecheck are green.
+
+# Result (2026-12-17)
+
+63 interface strings rewritten in 10 files, plus the lesson 01 widget caption.
+Built output: no U+2014 in interface text. Left on purpose: one English debug
+string inside the bundled Supabase client (never shown), a build-time
+validation message in `src/lib/vocab.ts`, lesson prose (2 lines) and word-list
+data (deck notes and example sentences).

@@ -72,7 +72,7 @@
     <span class="eyebrow">{UI.nav.lessons}</span>
     <h2 class="title">Stød</h2>
     <p class="copy">
-      <span lang="da" class="pair">hun · hund</span> — samma bokstäver, olika ord. Stødet är hela skillnaden.
+      <span lang="da" class="pair">hun · hund</span>: samma bokstäver, olika ord. Stødet är hela skillnaden.
     </p>
     <a class="to-lesson" href={lessonHref}>Till lektionen →</a>
   </div>

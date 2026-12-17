@@ -66,7 +66,7 @@
       </span>{:else}<Waveform size="icon" {pulse} />{/if}{#if showLabel} {label}{/if}
   </button>{#if fellBack}<span
       class="tts-hint"
-      title="Spelades med webbläsarens talsyntes — inspelat klipp saknas eller kunde inte spelas"
+      title="Spelades med webbläsarens talsyntes (inspelat klipp saknas eller kunde inte spelas)"
       >talsyntes</span
     >{/if}
 {:else}

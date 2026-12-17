@@ -30,7 +30,7 @@ export const UI = {
     // The Zen entry renders as a dot-in-circle icon; these carry its name for
     // tooltips and assistive tech. (Was 'skrivövning'; zen now spans ord+tal.)
     zen: 'Zen',
-    zenLabel: 'Zen — övning',
+    zenLabel: 'Zen: övning',
   },
 
   home: {
@@ -45,13 +45,13 @@ export const UI = {
     title: 'Flashcards',
     // No "FSRS" acronym — describe the benefit in plain Swedish instead.
     description: 'Skriv det danska ordet utifrån svenskan. Du repeterar varje ord precis innan du hinner glömma det.',
-    lead: `Skriv det danska ordet utifrån svenskan. Repetitionen schemaläggs åt dig — du ser varje ord precis innan du hinner glömma det. ${PROGRESS_NOTE}.`,
+    lead: `Skriv det danska ordet utifrån svenskan. Repetitionen schemaläggs åt dig: du ser varje ord precis innan du hinner glömma det. ${PROGRESS_NOTE}.`,
     loading: 'Laddar…',
     // The praksis deck lives in a lazily hämtad JSON — shown while a session
     // that needs it (praksis-grupp, tagg, allt förfallet) awaits the fetch.
     loadingDeck: 'Hämtar hela ordförrådet…',
     praksisFailed:
-      'Kunde inte hämta praksis-orden — övar bara med grundorden just nu. Ladda om sidan för att försöka igen.',
+      'Kunde inte hämta praksis-orden. Övar bara med grundorden just nu. Ladda om sidan för att försöka igen.',
     deckLabel: 'Kortlek:',
     // Deck pill / popover chrome (redesign). `kortUnit` is the count suffix
     // ("29 KORT"); the footer note explains the auto-picked default deck.
@@ -75,7 +75,7 @@ export const UI = {
     selfGradeHint: 'Bedöm dig själv: hur nära var ditt uttal? (1–4)',
     // Touch variant — no number keys to press on a phone.
     selfGradeHintTouch: 'Bedöm dig själv: hur nära var ditt uttal?',
-    noAudio: 'Ingen dansk röst i den här webbläsaren — uttalet kan inte spelas.',
+    noAudio: 'Ingen dansk röst i den här webbläsaren. Uttalet kan inte spelas.',
     clozePrompt: 'fyll i ordet som saknas',
     clozeHint: 'ledtråd',
     noClozeCards: 'Den här kortleken saknar exempelmeningar, så Lucka-läget har inga kort här. Välj en annan kortlek eller ett annat läge.',
@@ -88,14 +88,14 @@ export const UI = {
     // Autoplay was blocked (no user gesture yet) — an explicit play button
     // starts the clip and the session continues normally.
     play: 'Spela',
-    noPromptAudio: 'Ingen dansk röst i den här webbläsaren — ljudet kan inte spelas.',
+    noPromptAudio: 'Ingen dansk röst i den här webbläsaren. Ljudet kan inte spelas.',
     skipCard: 'Hoppa över (utan att gradera)',
     slowReplay: 'Långsammare (0,75×)',
     slowSpeed: '0.75x',
     // Same wording as SpeakButton's fallback marker, for the plain replay control.
     ttsHint: 'talsyntes',
     ttsHintTitle:
-      'Spelades med webbläsarens talsyntes — inspelat klipp saknas eller kunde inte spelas',
+      'Spelades med webbläsarens talsyntes (inspelat klipp saknas eller kunde inte spelas)',
     hear: 'Lyssna',
     placeholder: 'Skriv på danska…',
     inputLabel: 'Skriv ordet på danska',
@@ -105,14 +105,14 @@ export const UI = {
     correct: 'Rätt',
     incorrect: 'Fel',
     grades: { again: 'Igen', hard: 'Svårt', good: 'Medel', easy: 'Lätt' },
-    gradeKeysHint: 'tangenterna 1–4 graderar — och styr hur ofta ordet repeteras · klicka på ordet för att höra det',
+    gradeKeysHint: 'tangenterna 1–4 graderar och styr hur ofta ordet repeteras · klicka på ordet för att höra det',
     // Touch variant — no keyboard on a phone; tapping replaces clicking.
-    gradeKeysHintTouch: 'knapparna graderar — och styr hur ofta ordet repeteras · tryck på ordet för att höra det',
+    gradeKeysHintTouch: 'knapparna graderar och styr hur ofta ordet repeteras · tryck på ordet för att höra det',
     wrongHint: 'Fel svar räknas som ”Igen”.',
-    saveError: 'Kunde inte spara framsteg — din lagring kan vara full.',
+    saveError: 'Kunde inte spara framsteg. Din lagring kan vara full.',
     doneTitle: 'Klart för nu!',
-    doneEmpty: 'Inget att repetera i den här leken just nu — välj en annan lek eller öva fritt.',
-    dueAllEmpty: 'Inget förfallet just nu — allt är repeterat.',
+    doneEmpty: 'Inget att repetera i den här leken just nu. Välj en annan lek eller öva fritt.',
+    dueAllEmpty: 'Inget förfallet just nu. Allt är repeterat.',
     stillDue: (n: number, mode: string) => `${n} kvar i ${mode} →`,
     toLessons: 'Läs en lektion →',
     repeatDue: 'Repetera förfallna',
@@ -130,14 +130,14 @@ export const UI = {
         `${mode} repeteras igen ${nextDue}. Under tiden finns det kort kvar i alla andra lekar.`,
       // Variant B: nothing due anywhere — reassure, don't nudge.
       explainerB: (nextDue: string) =>
-        `Du har repeterat alla förfallna kort i dag — i varje lek. Nästa repetition väntar ${nextDue}.`,
+        `Du har repeterat alla förfallna kort i dag, i varje lek. Nästa repetition väntar ${nextDue}.`,
       statStreak: 'dagar i rad',
       statLearning: 'ord under inlärning',
       // Free-practice link line; the bracketed word is the clickable link.
       freePreA: 'eller ',
       freePreB: 'vill du ändå fortsätta? ',
       freeLink: 'öva fritt',
-      freePost: ' — påverkar inte schemat',
+      freePost: ' (påverkar inte schemat)',
     },
     // Days-until-due → Swedish "next due" phrase (Anki-style spaced repetition).
     nextDueLabel: (days: number): string => {
@@ -193,16 +193,16 @@ export const UI = {
     },
     sourceLegend: 'Vad vill du öva?',
     sourceDue: 'Att repetera (förfallna)',
-    sourceFree: 'Fritt — hela ordförrådet',
+    sourceFree: 'Fritt (hela ordförrådet)',
     sourceSets: 'Valda set',
     setsLegend: 'Välj set',
     setsSelected: (n: number) => (n === 1 ? '1 set valt' : `${n} set valda`),
     setsLessons: 'Lektioner',
     cardCount: 'Längd',
-    sizeFlow: 'Flöde — tills du avslutar',
+    sizeFlow: 'Flöde (tills du avslutar)',
     sizeAll: (n: number) => `Alla (${n})`,
     start: 'Starta',
-    noDue: 'Inget förfallet just nu — allt är repeterat. Välj set eller öva fritt i stället.',
+    noDue: 'Inget förfallet just nu. Allt är repeterat. Välj set eller öva fritt i stället.',
     noCards: 'Inga kort att öva med det här valet. Prova andra set eller ett annat läge.',
     noDictationCards:
       'Lyssna behöver inspelat ljud, och det saknas för de här orden. Prova ett annat läge.',
@@ -210,7 +210,7 @@ export const UI = {
       'De här orden saknar exempelmeningar. Prova andra set eller öva ord i stället.',
 
     // In-run. Word dictation reuses flashcards.listenPrompt as its prompt line.
-    listenSentencePrompt: '🎧 Lyssna på meningen — skriv vad den betyder på svenska:',
+    listenSentencePrompt: '🎧 Lyssna på meningen. Skriv vad den betyder på svenska:',
     progress: (i: number, total: number) => `Kort ${i} av ${total}`,
     progressFlow: (n: number) => `${n} besvarade`,
     inARow: (n: number) => `${n} i rad`,
@@ -232,9 +232,9 @@ export const UI = {
     hint: 'Visa svaret (räknas som miss)',
     answerLabel: 'Rätt svar:',
     youWrote: 'Du skrev:',
-    continue: 'Enter — nästa',
+    continue: 'Enter: nästa',
     next: 'Vidare',
-    nearMiss: 'Nästan rätt — så skrivs det:',
+    nearMiss: 'Nästan rätt. Så skrivs det:',
     requeued: 'Kortet kommer tillbaka i slutet av omgången.',
     back: '‹ Tillbaka',
     finishFlow: 'Avsluta',
@@ -245,7 +245,7 @@ export const UI = {
     doneLine: (accuracy: number, time: string, best: number) =>
       `${accuracy} % · ${time} · bästa svit ${best}`,
     missedHeading: 'Det här krånglade',
-    noMisses: 'Allt rätt på första försöket — snyggt!',
+    noMisses: 'Allt rätt på första försöket. Snyggt!',
     runAgain: 'Kör igen',
 
     // The /tal page. Number clips are real recordings only — levels whose
@@ -253,8 +253,8 @@ export const UI = {
     numbers: {
       title: 'Sifferdiktat',
       description:
-        'Hör ett danskt tal och skriv det med siffror — träna in halvtreds, halvfjerds och de andra lömska tiotalen.',
-      lead: 'Lyssna och skriv talet med siffror. Danskan säger entalet först — syvogtyve är 27 — och här nöter du tills det sitter.',
+        'Hör ett danskt tal och skriv det med siffror. Träna in halvtreds, halvfjerds och de andra lömska tiotalen.',
+      lead: 'Lyssna och skriv talet med siffror. Danskan säger entalet först (syvogtyve är 27), och här nöter du tills det sitter.',
       levelLegend: 'Nivå',
       levels: {
         '0-20': '0–20',
@@ -265,14 +265,14 @@ export const UI = {
       levelHints: {
         '0-20': 'Grunderna: nul till tyve.',
         'tiotal': 'Tiotalen 20–90: halvtreds, tres, halvfjerds, firs, halvfems.',
-        '0-99': 'Hela spannet — med entalet först.',
+        '0-99': 'Hela spannet, med entalet först.',
         'stora-tal': 'Hundratal, årtal och priser.',
       },
       listenPrompt: '🎧 Lyssna och skriv talet med siffror:',
       digitsHint: 'Skriv bara siffror, t.ex. 97 eller 1994.',
-      missingAudio: 'Ljudklipp för den här nivån saknas ännu — nivån är avstängd.',
+      missingAudio: 'Ljudklipp för den här nivån saknas ännu. Nivån är avstängd.',
       noLevels:
-        'Sifferdiktatet spelar bara riktiga inspelningar — ingen talsyntes — och klippen är inte inspelade ännu. Titta in igen snart.',
+        'Sifferdiktatet spelar bara riktiga inspelningar (ingen talsyntes), och klippen är inte inspelade ännu. Titta in igen snart.',
     },
   },
 
@@ -284,7 +284,7 @@ export const UI = {
   zen: {
     title: 'Zen',
     description:
-      'Öva i fokusläge — lyssna eller översätt, ord och tal, ett i taget utan något runtomkring.',
+      'Öva i fokusläge: lyssna eller översätt, ord och tal, ett i taget utan något runtomkring.',
     modes: {
       lyssna: { label: 'lyssna', sub: 'hör danska · skriv det du hör' },
       översätt: { label: 'översätt', sub: 'se · översätt' },
@@ -345,12 +345,12 @@ export const UI = {
       `Sök bland alla ${total} danska ord, med svensk översättning, exempel och uttal.`,
     // Redesign subtitle: total formatted sv-SE ("5 077 ord"). The 225-starter
     // note now lives in the on-page list footer.
-    lead: (total: number) => `${total.toLocaleString('sv-SE')} ord — klicka på ett danskt ord för att höra det.`,
+    lead: (total: number) => `${total.toLocaleString('sv-SE')} ord. Klicka på ett danskt ord för att höra det.`,
     // The search island (searches starter ∪ the lazily fetched praksis deck).
     searchLabel: 'Sök ord',
     searchPlaceholder: 'Sök på danska eller svenska…',
     searchLoading: 'Hämtar hela ordförrådet…',
-    searchFailed: 'Kunde inte hämta praksis-orden — söker bara bland grundorden.',
+    searchFailed: 'Kunde inte hämta praksis-orden. Söker bara bland grundorden.',
     noMatches: 'Inga träffar.',
     matchCount: (shown: number, total: number) =>
       shown < total
@@ -384,7 +384,7 @@ export const UI = {
     heading: 'Snabbkoll',
     intro: 'Testa dig själv innan du går vidare.',
     correct: 'Rätt!',
-    wrong: 'Inte riktigt — rätt svar är markerat.',
+    wrong: 'Inte riktigt. Rätt svar är markerat.',
     reset: 'Försök igen',
     done: 'Snyggt! Du är redo att öva orden.',
   },
@@ -399,7 +399,7 @@ export const UI = {
     defaultMode: 'Standardläge (öppnas i)',
     defaultModeHint: 'Som svensk tjänar du mest på att lyssna och säga, inte skriva.',
     save: 'Spara',
-    saved: 'Sparat — gäller nästa omgång.',
+    saved: 'Sparat. Gäller nästa omgång.',
     suspendedCount: (n: number) => `Pausade ord: ${n}`,
     suspendedHint: 'Pausade automatiskt efter många misslyckanden. Medel/Lätt i fri övning återupptar ett ord.',
     resumeAll: 'Återuppta alla',
@@ -457,16 +457,16 @@ export const UI = {
     hearWord: (word: string) => `Lyssna: ${word}`,
     // Picked deterministically by date — all about producing spoken Danish.
     missions: [
-      'Beställ något (kaffe, mat, en biljett) på danska — högt, även om du är ensam.',
+      'Beställ något (kaffe, mat, en biljett) på danska, högt, även om du är ensam.',
       'Beskriv din morgon i tre danska meningar, högt.',
       'Prata med någon och säg minst fem meningar på danska.',
-      'Berätta vad du ska göra i helgen — på danska, högt.',
+      'Berätta vad du ska göra i helgen, på danska, högt.',
       'Sammanfatta en nyhet du läst eller hört, på danska.',
       'Tänk högt på danska medan du lagar mat eller diskar.',
       'Beskriv vägen hemifrån till närmaste affär, på danska.',
       'Lyssna på en dansk podd eller TV i tio minuter och härma (shadowa) en mening.',
-      'Formulera tre frågor du skulle kunna ställa till en dansk — säg dem högt.',
-      'Berätta om något du nyss köpt och varför — på danska.',
+      'Formulera tre frågor du skulle kunna ställa till en dansk. Säg dem högt.',
+      'Berätta om något du nyss köpt och varför, på danska.',
     ],
     log: {
       heading: 'Logga dansk input',
@@ -480,7 +480,7 @@ export const UI = {
         andet: 'Annat',
       } as Record<string, string>,
       noteLabel: 'Anteckning / nya ord',
-      notePlaceholder: 't.ex. "DR Nyheder — nya ord: forsinkelse, aflyst"',
+      notePlaceholder: 't.ex. "DR Nyheder, nya ord: forsinkelse, aflyst"',
       add: 'Lägg till',
       empty: 'Inget loggat än.',
       remove: 'Ta bort',
@@ -493,13 +493,13 @@ export const UI = {
   minimalPairs: {
     heading: 'Hör du stødet?',
     intro:
-      'Spela klippet och välj vilket ord du hörde. Orden skiljs bara av stødet — precis det ditt svenska öra behöver träna.',
+      'Spela klippet och välj vilket ord du hörde. Orden skiljs bara av stødet, precis det ditt svenska öra behöver träna.',
     play: 'Spela klippet',
     playAgain: 'Spela igen',
     round: (i: number, n: number) => `Omgång ${i} av ${n}`,
-    listenFirst: 'Spela klippet först — välj sedan.',
+    listenFirst: 'Spela klippet först, välj sedan.',
     correct: '✓ Rätt!',
-    wrong: (word: string, gloss: string) => `✗ Inte riktigt — det var ${word} (${gloss}).`,
+    wrong: (word: string, gloss: string) => `✗ Inte riktigt. Det var ${word} (${gloss}).`,
     next: 'Nästa',
     showResult: 'Visa resultat',
     result: (ok: number, n: number) => `Du hörde rätt på ${ok} av ${n}.`,
@@ -512,7 +512,7 @@ export const UI = {
     due: (n: number) => (n === 1 ? '1 ord att repetera' : `${n} ord att repetera`),
     dueNone: 'Inget att repetera just nu',
     streak: (n: number) => (n === 1 ? '1 dag i rad' : `${n} dagar i rad`),
-    streakNone: 'Ingen svit än — repetera i dag för att starta en.',
+    streakNone: 'Ingen svit än. Repetera i dag för att starta en.',
   },
 
   // Optional login + cloud save (/konto, ADR-004). The owner reviews this

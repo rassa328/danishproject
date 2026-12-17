@@ -27,7 +27,7 @@ export function setTtsHint(el: HTMLElement, show: boolean): void {
   const hint = document.createElement('span');
   hint.className = 'tts-hint';
   hint.textContent = 'talsyntes';
-  hint.title = 'Spelades med webbläsarens talsyntes — inspelat klipp saknas eller kunde inte spelas';
+  hint.title = 'Spelades med webbläsarens talsyntes (inspelat klipp saknas eller kunde inte spelas)';
   hint.style.color = 'var(--muted)';
   hint.style.fontSize = 'var(--step--1)';
   hint.style.fontStyle = 'italic';
