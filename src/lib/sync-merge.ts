@@ -249,10 +249,22 @@ export function mergeSynced(aIn: unknown, bIn: unknown): SyncedRoot {
   return structuredClone(out);
 }
 
-/** Full root for local use: merged synced fields + local's device-only
- *  fields (`missionLog`, `inputLog`, `activeDeck`) untouched. */
+/** Full root for local use: a clone of `local` with the merged synced
+ *  fields laid over it. Sync never deletes local data it doesn't understand:
+ *  unknown root keys (and the device-only `missionLog`, `inputLog`,
+ *  `activeDeck`) stay, and local SRS records the normaliser rejects are kept
+ *  as they are. None of that is uploaded — the upload is `toSynced(merged)`. */
 export function mergeRoots(local: SrsRoot, remote: unknown): SrsRoot {
-  return withLocalFields(mergeSynced(local, remote), local);
+  const merged = mergeSynced(local, remote);
+  const root = structuredClone(local) as unknown as Obj;
+  const srs: Obj = {};
+  const localSrs: unknown = root['srs'];
+  if (isObj(localSrs)) {
+    for (const [k, r] of Object.entries(localSrs)) if (!normRecord(r)) srs[k] = r;
+  }
+  Object.assign(srs, merged.srs); // a valid merged record beats a rejected one
+  Object.assign(root, merged, { srs });
+  return root as unknown as SrsRoot;
 }
 
 /** Combine a synced projection with `local`'s device-only fields. */

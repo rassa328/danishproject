@@ -13,6 +13,7 @@ import {
 } from './storage.ts';
 import {
   mergeRoots,
+  isNewerSchema,
   prepareRemote,
   syncedEqual,
   toSynced,
@@ -189,6 +190,12 @@ export function createSyncEngine(opts: SyncEngineOptions): SyncEngine {
         // ---- synchronous: read local -> merge -> write local (no await) ----
         const token = store.dirtyToken();
         let local = store.syncSnapshot();
+        // Written by a newer build (this tab runs an older cached one):
+        // uploading it would stamp it with our older version. Touch nothing.
+        if (isNewerSchema(local)) {
+          if (localChanged) emitSafe();
+          return outdated();
+        }
         if (switching && !replaced) {
           // Fresh device-only fields too: the previous person's logs go to
           // the stash with the rest of their blob.

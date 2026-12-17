@@ -267,6 +267,28 @@ describe('malformed remote input never crashes', () => {
   });
 });
 
+describe('mergeRoots never deletes local data it does not understand', () => {
+  it('keeps unknown root keys and rejected local records; the upload has neither', () => {
+    const local = {
+      ...root({ srs: { good: rec(), weird: { due: 5, custom: true } as unknown as SrsRecord } }),
+      futureFeature: { x: 1 },
+    } as SrsRoot;
+    const m = mergeRoots(local, root({ srs: { other: rec({ reps: 3 }) }, onboarded: true }));
+    expect((m as unknown as Record<string, unknown>)['futureFeature']).toEqual({ x: 1 });
+    expect(m.srs['weird']).toEqual({ due: 5, custom: true });
+    expect(m.srs['other']?.reps).toBe(3);
+    expect(m.onboarded).toBe(true);
+    const up = toSynced(m);
+    expect(Object.keys(up.srs).sort()).toEqual(['good', 'other']);
+    expect(up).not.toHaveProperty('futureFeature');
+  });
+
+  it('a valid remote record replaces a rejected local one under the same key', () => {
+    const local = root({ srs: { k: { due: 5 } as unknown as SrsRecord } });
+    expect(mergeRoots(local, root({ srs: { k: rec() } })).srs['k']).toEqual(rec());
+  });
+});
+
 describe('schema guard', () => {
   it('current or unversioned data is accepted', () => {
     expect(prepareRemote({ schemaVersion: SRS_SCHEMA_VERSION, onboarded: true })).toMatchObject({

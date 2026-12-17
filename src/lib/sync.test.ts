@@ -283,6 +283,54 @@ describe('sync engine: accounts and guards', () => {
     expect(a.kv.getItem(SRS)).toBe(before);
   });
 
+  it('a local blob from a newer build -> outdated, nothing written on either side', async () => {
+    const server = new FakeServer();
+    server.rows.set('u1', { rev: 2, data: { schemaVersion: SRS_SCHEMA_VERSION, srs: {}, onboarded: true } });
+    const a = device(server, { id: 'u1' });
+    const blob = JSON.stringify({ schemaVersion: SRS_SCHEMA_VERSION + 1, srs: {}, settings: {}, future: 1 });
+    a.kv.setItem(SRS, blob);
+    a.kv.setItem('dansk4svensk:srs:dirty', 'x');
+    expect((await a.engine.sync()).state).toBe('outdated');
+    expect(a.calls).not.toContain('push');
+    expect(a.kv.getItem(SRS)).toBe(blob);
+    expect(server.rows.get('u1')!.rev).toBe(2);
+  });
+
+  it('unknown local keys and malformed local records survive sync, are not uploaded, and cause no churn', async () => {
+    const server = new FakeServer();
+    const user = { id: 'u1' };
+    const b = device(server, user);
+    b.store.grade('remote', 'produce', Rating.Good, T0);
+    await b.engine.sync();
+
+    const a = device(server, user);
+    a.store.grade('mine', 'produce', Rating.Good, T0);
+    const raw = JSON.parse(a.kv.getItem(SRS)!);
+    raw.futureFeature = { keep: true };
+    raw.srs['broken::produce'] = { due: 5 };
+    a.kv.setItem(SRS, JSON.stringify(raw));
+    await a.engine.sync(); // merge changes local (gains 'remote') and pushes 'mine'
+
+    const after = JSON.parse(a.kv.getItem(SRS)!);
+    expect(after.futureFeature).toEqual({ keep: true });
+    expect(after.srs['broken::produce']).toEqual({ due: 5 });
+    expect(after.srs['remote::produce']).toBeDefined();
+    const row = server.rows.get('u1')!.data as Record<string, unknown>;
+    expect(Object.keys(row['srs'] as object).sort()).toEqual(['mine::produce', 'remote::produce']);
+    expect(row).not.toHaveProperty('futureFeature');
+
+    // Second sync: nothing to do — the preserved extras cause no apply or push.
+    const kvBefore = a.kv.getItem(SRS);
+    a.calls.length = 0;
+    a.emit.mockClear();
+    a.kv.setItem('dansk4svensk:srs:dirty', 'x'); // force the full path, not the head shortcut
+    expect((await a.engine.sync()).state).toBe('ok');
+    expect(a.calls).not.toContain('push');
+    expect(a.emit).not.toHaveBeenCalled();
+    expect(a.kv.getItem(SRS)).toBe(kvBefore);
+    expect(a.engine.isDirty()).toBe(false);
+  });
+
   it('a throwing remote yields an error status, never a rejection', async () => {
     const kv = memoryKV();
     const remote: Remote = {
