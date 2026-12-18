@@ -1,4 +1,4 @@
-// Mode registry for the /zen practice flow and /tal number dictation. Two
+// Mode registry for the /zen practice flow and the number dictation drill. Two
 // layers drive the shared DrillEngine island:
 //  - DRILL_SESSIONS: what a run drills (translate/listen × words/sentences,
 //    plus number dictation) — each entry is a queue builder.

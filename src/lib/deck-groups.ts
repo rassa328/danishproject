@@ -174,7 +174,10 @@ export type GroupMatch =
   // the tags (picked lessons) OR matches ANY of the nested matches (picked
   // groups). buildQueue treats it as a normal scheduled pool — only the 'all'
   // kind gets the due-only special case, so flashcards are unaffected.
-  | { kind: 'union'; tags: string[]; matches: GroupMatch[] };
+  | { kind: 'union'; tags: string[]; matches: GroupMatch[] }
+  // Not a card pool at all: the number dictation drill, offered in the
+  // flashcards deck picker (NUMBERS_GROUP). Matches no card.
+  | { kind: 'numbers' };
 
 export interface StudyGroup {
   id: string;
@@ -193,6 +196,20 @@ export const OPTGROUP_PRAKSIS = 'Praksis (5000 ord)';
 export const DUE_ALL_GROUP_ID = 'due-all';
 const DUE_ALL_LABEL = 'Att repetera (alla)';
 
+/** The number dictation drill as a picker entry on the flashcards page (it
+ *  used to be the standalone /tal page). Appended by flashcards.astro, NOT by
+ *  buildStudyGroups: Zen has its own numbers source and must not list it.
+ *  Top level (no optgroup), so it shows right under "Att repetera (alla)"
+ *  instead of below the long praksis list.
+ *  The id is also the deep link: /flashcards/?group=tal. */
+export const NUMBERS_GROUP_ID = 'tal';
+export const NUMBERS_GROUP: StudyGroup = {
+  id: NUMBERS_GROUP_ID,
+  label: 'Sifferdiktat',
+  optgroup: '',
+  match: { kind: 'numbers' },
+};
+
 const isPraksis = (c: Card): boolean => c.deck.startsWith('praksis-');
 
 /** Does a card belong to a study group? Pure, derives everything from `deck`. */
@@ -210,6 +227,8 @@ export function matchesGroup(c: Card, m: GroupMatch): boolean {
       return isPraksis(c) && praksisThemeOf(c.deck) === m.theme;
     case 'union':
       return m.tags.some((t) => c.tags.includes(t)) || m.matches.some((mm) => matchesGroup(c, mm));
+    case 'numbers':
+      return false;
   }
 }
 

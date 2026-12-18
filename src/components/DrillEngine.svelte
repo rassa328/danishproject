@@ -1,8 +1,9 @@
 <script lang="ts">
   // The ONE shared drill island (plan §3.2): /zen mounts it with kind="words"
   // (translate/listen × words/sentences, word items writing into the
-  // flashcards' SRS store), /tal with kind="numbers" (clip-composed number
-  // dictation, no SRS in v1). All loop decisions live in pure libs —
+  // flashcards' SRS store); the flashcards deck picker's "Sifferdiktat" entry
+  // mounts it with kind="numbers" (clip-composed number dictation, no SRS in
+  // v1; this was the /tal page). All loop decisions live in pure libs —
   // drill-engine (phases), drill-modes (sessions + per-item sub-configs),
   // sentence-match (lenient grading), drill-srs (grading) — this component
   // only wires DOM, audio and focus. A design pass will reskin the interface

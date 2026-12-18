@@ -1,4 +1,4 @@
-// Danish number words for the /tal dictation drill. Linguistic source:
+// Danish number words for the number dictation drill. Linguistic source:
 // src/content/lessons/03-tal.md (teacher-verified) — vigesimal tens
 // (halvtreds 50 … halvfems 90) and ental-first compounds (27 = syvogtyve).
 //

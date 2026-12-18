@@ -2,7 +2,7 @@
 title: Number dictation moves into flashcards, /tal is removed
 owner: rasmus (Claude Code)
 branch: claude/nice-gates-rbxjmr
-status: active
+status: done
 write_set:
   - src/components/FlashcardReviewer.svelte
   - src/components/DrillEngine.svelte
@@ -13,6 +13,7 @@ write_set:
   - src/lib/deck-groups.test.ts
   - src/lib/danish-numbers.ts
   - src/lib/number-audio.ts
+  - src/lib/drill-modes.ts
   - astro.config.mjs
   - docs/plans/TODO.md
 verify: npx astro check ; npm test ; npm run build ; Playwright pass (pick the numbers entry, run a round, old /tal address lands in it, card decks unaffected)
@@ -38,9 +39,9 @@ owner, same branch).
   become FSRS cards: that would need card ids, levels as decks and a sync
   format for numbers, which nobody has asked for. The drill and its real
   recordings are reused unchanged.
-- Entry point: a last entry in the deck picker, "Sifferdiktat", under its own
-  heading "Tal". Picking it swaps the mode row and the card for the number
-  drill. It is remembered like any other deck pick, and `?group=tal` opens it
+- Entry point: "Sifferdiktat" in the deck picker, at the top level right
+  under "Att repetera (alla)" (below the long praksis list nobody would find
+  it). Picking it swaps the mode row and the card for the number drill. It is remembered like any other deck pick, and `?group=tal` opens it
   directly.
 - Old address: `/tal` redirects to `/flashcards/?group=tal`.
 - The drill component and the number clip list are loaded only when the entry
@@ -59,3 +60,14 @@ owner, same branch).
 4. Delete `tal.astro`, add the redirect, drop the strings only it used, fix
    comments that still call `/tal` a page.
 5. Tick the item in `TODO.md`.
+
+# Result (2026-12-18)
+
+Done as planned. 408 unit tests pass, typecheck and build are green
+(24 pages, `/tal` is now a redirect page). An 18-step Playwright pass covered:
+card sessions do not download the drill, the picker entry, a round with real
+clips, no SRS records written, the pick surviving a reload, going back to a
+card deck, the old `/tal` address, a 390 px phone width, and Zen untouched.
+
+The drill's stylesheet (6.5 kB) is linked from the flashcards page up front;
+its code (about 30 kB plus the clip list) loads only when the entry is picked.

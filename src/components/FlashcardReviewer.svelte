@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, type Component } from 'svelte';
   import { Store, DIRECTIONS, type Direction } from '../lib/storage.ts';
   import { clampForCorrectness, Rating, type ReviewGrade } from '../lib/srs.ts';
   import { speak } from '../lib/speech.ts';
@@ -24,6 +24,7 @@
   } from '../lib/session.ts';
   import { UI } from '../lib/strings.ts';
   import { swipeAxis, swipeOutcome, swipeTilt, swipeProgress } from '../lib/swipe.ts';
+  import type { NumberAudioManifest } from '../lib/number-audio.ts';
 
   const T = UI.flashcards;
   // Touch devices get captions without keyboard or mouse references (1–4,
@@ -139,6 +140,39 @@
   const clozeText = $derived(direction === 'cloze' && current ? clozeSentence(current) : null);
   // Is the due-only cross-deck group selected? (Drives its plain empty state.)
   const isDueAll = $derived(groups.find((g) => g.id === selectedGroupId)?.match.kind === 'all');
+
+  // ---- Number dictation (the picker's "Sifferdiktat" entry; was /tal) ----
+  // Not a card session: the mode row and the card give way to the number
+  // drill. Its component and clip list load on first use only, so card
+  // sessions never pay for them.
+  const numbersView = $derived(
+    groups.find((g) => g.id === selectedGroupId)?.match.kind === 'numbers',
+  );
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let NumbersDrill = $state<Component<any> | null>(null);
+  let numbersManifest = $state<NumberAudioManifest | null>(null);
+  let numbersFailed = $state(false);
+  let numbersLoading = false;
+  async function loadNumbers() {
+    if (NumbersDrill || numbersLoading) return;
+    numbersLoading = true;
+    numbersFailed = false;
+    try {
+      const [drill, manifest] = await Promise.all([
+        import('./DrillEngine.svelte'),
+        import('../data/number-audio.json'),
+      ]);
+      numbersManifest = manifest.default as NumberAudioManifest;
+      NumbersDrill = drill.default;
+    } catch {
+      numbersFailed = true; // offline or a stale page: say so, offer a retry
+    } finally {
+      numbersLoading = false;
+    }
+  }
+  $effect(() => {
+    if (numbersView) void loadNumbers();
+  });
   // The listen-mode voice graph: longer bars for the sentence exercise.
   const voiceBars = $derived(direction === 'listen-sentence' ? VOICE_BARS_LONG : VOICE_BARS);
   // Reset the cloze hint whenever the shown card changes.
@@ -451,6 +485,15 @@
     const g = groups.find((x) => x.id === selectedGroupId);
     const match = g?.match ?? null;
     const token = ++startToken;
+    if (match?.kind === 'numbers') {
+      // The number drill runs itself; there is no card queue to build.
+      loadingDeck = false;
+      queue = [];
+      idx = 0;
+      reviewed = 0;
+      phase = 'done';
+      return;
+    }
     if (!praksisCache() && needsPraksis(match, free)) {
       loadingDeck = true;
       try {
@@ -882,6 +925,22 @@
     </div>
   </div>
 
+  <!-- Number dictation ("Sifferdiktat" in the deck picker) replaces the mode
+       row and the card. The card UI in the {:else} branch is deliberately not
+       re-indented. -->
+  {#if numbersView}
+    <div class="numbers-view">
+      <p class="numbers-lead">{UI.drill.numbers.lead}</p>
+      {#if NumbersDrill && numbersManifest}
+        <NumbersDrill kind="numbers" manifest={numbersManifest} />
+      {:else if numbersFailed}
+        <p class="warning" role="alert">{T.numbersFailed}</p>
+        <button type="button" class="text-btn" onclick={loadNumbers}>{T.numbersRetry}</button>
+      {:else}
+        <p class="progress" role="status">{T.loadingDeck}</p>
+      {/if}
+    </div>
+  {:else}
   <!-- Mode pills: the six Direction radios, native dot hidden, label styled as a
        pill. bind:group/onchange/disabled/title all preserved (§ contract). -->
   <fieldset class="modes">
@@ -1127,6 +1186,7 @@
 
     {#if warning}<p class="warning" role="alert">{warning}</p>{/if}
   </section>
+  {/if}
 
   <!-- Inställningar (SettingsPanel) + Säkerhetskopiera temporarily hidden from
        the UI (user request). Kept behind {#if false} so the store wiring,
@@ -1700,6 +1760,10 @@
   .grade.again:hover .gd { color: var(--red); }
   .grade:disabled { opacity: 0.5; cursor: not-allowed; }
   .grade:disabled:hover { border-color: var(--bd4); }
+
+  /* Number dictation in place of the card (numbersView). */
+  .numbers-view { width: 100%; margin-top: 22px; }
+  .numbers-lead { margin: 0 0 var(--sp-6, 24px); color: var(--mut1); }
 
   /* Helper caption below the card. */
   .card-hint { margin: 18px 0 0; font-size: 12.5px; color: var(--mut3); text-align: center; }

@@ -23,7 +23,9 @@ export default defineConfig({
   // The word drill was briefly /skriv before becoming /zen (static
   // meta-refresh page). Astro prefixes `base` on the SOURCE route only —
   // the destination is emitted verbatim, so it must carry the base itself.
-  redirects: { '/skriv': `${base}/zen` },
+  // /tal was the number dictation page; it now lives in the flashcards deck
+  // picker ("Sifferdiktat").
+  redirects: { '/skriv': `${base}/zen`, '/tal': `${base}/flashcards/?group=tal` },
   // A preview is never listed for search engines: no sitemap (and SiteHead
   // adds noindex).
   integrations: [svelte(), mdx(), ...(isPreview ? [] : [sitemap()])],

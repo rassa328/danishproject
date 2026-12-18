@@ -90,7 +90,8 @@ Recorded 2026-07-11 from a live review of the deployed site.
 
 ## Numbers (/tal)
 
-- [ ] **Fold the number-dictation logic into flashcards and remove `/tal`.**
+- DONE 2026-12-18 (plan `done/flashcards-numbers.md`: "Sifferdiktat" in the flashcards deck picker, ungraded as before; `/tal` redirects to `/flashcards/?group=tal`):
+- [x] **Fold the number-dictation logic into flashcards and remove `/tal`.**
   Decided 2026-07-11 22:09 — full plan-mode session TOMORROW (this is a
   placeholder, not the plan). Goal: **delete the standalone `/tal` page**;
   its number-drill capability lives inside the flashcards surface instead.

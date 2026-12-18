@@ -1,4 +1,4 @@
-// Number-clip manifest + WebAudio composition for the /tal dictation drill.
+// Number-clip manifest + WebAudio composition for the number dictation drill.
 // Numbers play from committed human clips composed atom-by-atom — NEVER TTS
 // (product invariant; no fallback here, unlike speech.ts for words). The pure
 // half (planClips/levelAvailable/atomsForLevel) is unit-tested; the player

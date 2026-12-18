@@ -131,6 +131,9 @@ export const UI = {
     dueAllEmpty: 'Inget förfallet just nu. Allt är repeterat.',
     stillDue: (n: number, mode: string) => `${n} kvar i ${mode} →`,
     toLessons: 'Gå till lektionerna →',
+    // The number drill is fetched when "Sifferdiktat" is picked in the deck picker.
+    numbersFailed: 'Kunde inte ladda sifferdiktatet. Kontrollera anslutningen och försök igen.',
+    numbersRetry: 'Försök igen',
     repeatDue: 'Repetera förfallna',
     practiceFree: 'Öva fritt (påverkar inte schemat)',
     // "Deck complete" empty state — a mini flashcard teaching "færdig" (klar)
@@ -184,7 +187,7 @@ export const UI = {
     },
   },
 
-  // Zen (/zen, the typing practice flow) + number dictation (/tal) — one shared
+  // Zen (/zen, the typing practice flow) + number dictation (flashcards) — one shared
   // engine island. Reuse flashcards.* verbatim where the wording already fits:
   // replay, play, slowReplay, charHelper, saveError, correct/incorrect,
   // listenPrompt, replayKeyTitle. Only drill-specific copy lives here.
@@ -264,12 +267,11 @@ export const UI = {
     noMisses: 'Allt rätt på första försöket. Snyggt!',
     runAgain: 'Kör igen',
 
-    // The /tal page. Number clips are real recordings only — levels whose
+    // Number dictation: "Sifferdiktat" in the flashcards deck picker (it was
+    // the /tal page). Number clips are real recordings only. Levels whose
     // clips aren't on disk yet are disabled with an explanation, never TTS.
     numbers: {
       title: 'Sifferdiktat',
-      description:
-        'Hör ett danskt tal och skriv det med siffror. Träna in halvtreds, halvfjerds och de andra lömska tiotalen.',
       lead: 'Lyssna och skriv talet med siffror. Danskan säger entalet först (syvogtyve är 27), och här nöter du tills det sitter.',
       levelLegend: 'Nivå',
       levels: {

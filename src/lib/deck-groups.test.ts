@@ -8,6 +8,8 @@ import {
   PRAKSIS_THEME_FALLBACK,
   OPTGROUP_STARTER,
   OPTGROUP_PRAKSIS,
+  NUMBERS_GROUP,
+  NUMBERS_GROUP_ID,
 } from './deck-groups.ts';
 import type { GroupMatch } from './deck-groups.ts';
 import { praksisCards } from './praksis.ts';
@@ -102,6 +104,25 @@ describe('matchesGroup', () => {
     expect(matchesGroup(outside, union)).toBe(false); // neither
     // Empty union matches nothing.
     expect(matchesGroup(tagged, { kind: 'union', tags: [], matches: [] })).toBe(false);
+  });
+});
+
+describe('NUMBERS_GROUP (number dictation as a picker entry)', () => {
+  it('matches no card, so it can never feed a card queue', () => {
+    expect(NUMBERS_GROUP.match.kind).toBe('numbers');
+    for (const c of [...starter, ...praksis]) expect(matchesGroup(c, NUMBERS_GROUP.match)).toBe(false);
+  });
+
+  it('has a stable id (the /flashcards/?group=tal deep link) and is a top-level entry', () => {
+    expect(NUMBERS_GROUP_ID).toBe('tal');
+    expect(NUMBERS_GROUP.id).toBe('tal');
+    expect(NUMBERS_GROUP.optgroup).toBe('');
+  });
+
+  it('is not part of buildStudyGroups (Zen builds its set picker from that)', () => {
+    const groups = buildStudyGroups(starter, praksis);
+    expect(groups.some((g) => g.match.kind === 'numbers')).toBe(false);
+    expect(groups.some((g) => g.id === NUMBERS_GROUP_ID)).toBe(false);
   });
 });
 

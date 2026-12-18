@@ -4,7 +4,8 @@ import { UI } from '../lib/strings.ts';
 
 const path = Astro.url.pathname.replace(/\/$/, '');
 // Redesign nav: the wordmark is the home link (no separate "Hem"), "Tal" is
-// removed from the nav (the /tal route still exists), and Zen renders as the
+// removed from the nav (number dictation lives in the flashcards deck picker;
+// /tal redirects there), and Zen renders as the
 // "◎ Zen" text mark that always reads as ink and hovers red.
 const links = [
   { href: withBase('lektioner'), label: UI.nav.lessons },

@@ -3,7 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import FlashcardReviewer from '../components/FlashcardReviewer.svelte';
 import { allCards, cardCount } from '../lib/decks.ts';
 import { praksisUnique, praksisUniqueCount } from '../lib/praksis.ts';
-import { buildStudyGroups } from '../lib/deck-groups.ts';
+import { buildStudyGroups, NUMBERS_GROUP } from '../lib/deck-groups.ts';
 import { UI } from '../lib/strings.ts';
 
 // Only the small curated starter deck is serialized into island props — that
@@ -12,7 +12,9 @@ import { UI } from '../lib/strings.ts';
 // lazily by the island the first time a session needs it. `groups` carry
 // counts, not cards, so the full picker (incl. praksis themes) renders
 // immediately without the fetch.
-const groups = buildStudyGroups(allCards, praksisUnique);
+// The number dictation drill is the picker's last entry (it replaced /tal).
+// Its component and clip list are fetched only when it is picked.
+const groups = [...buildStudyGroups(allCards, praksisUnique), NUMBERS_GROUP];
 const totalCards = cardCount + praksisUniqueCount;
 ---
 
