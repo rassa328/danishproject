@@ -168,7 +168,8 @@ merged on github pages if possible"
     ad-hoc harness used to verify the ordlista search PR #18 — isolated worktree
     + `astro preview`/`dev`, `--port`, curl-gated readiness, port/worktree
     teardown — is a starting point to formalize.)
-- [ ] **Ship to a demo/preview page before merging to GitHub Pages.** Investigate
+- DONE 2026-12-18 (plan `done/branch-preview.md`, see `docs/preview.md`; the GitHub side is verified only after the first merge to `main`):
+- [x] **Ship to a demo/preview page before merging to GitHub Pages.** Investigate
   a pre-merge preview deploy (e.g. a per-PR or per-branch demo URL) so changes
   can be reviewed live before they land on the production GitHub Pages site — if
   feasible with the current static / GH-Pages setup.

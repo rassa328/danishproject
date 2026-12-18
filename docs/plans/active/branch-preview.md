@@ -7,10 +7,11 @@ write_set:
   - .github/workflows/deploy.yml
   - .github/workflows/preview.yml
   - astro.config.mjs
-  - scripts/preview-pick-ref.sh
+  - scripts/build-with-preview.sh
   - src/lib/preview.ts
   - src/lib/zen.ts
   - docs/preview.md
+  - docs/README.md
   - docs/plans/TODO.md
 verify: npx astro check ; npm test ; npm run build ; local two-build run (main + preview) served together, Playwright pass
 opened: 2026-12-18
@@ -33,16 +34,19 @@ edited under the claim of `cloud-sync-login.md` (same owner, same branch).
 GitHub Pages serves one site per repo, so the preview is a second build of the
 same code placed in a subfolder of the one Pages artifact.
 
-1. `deploy.yml` (runs on `main` only, as today): after the normal build it
-   picks the preview branch, builds it with base `/danishproject/preview`
-   and copies the result to `dist/preview/`. If nothing is unmerged, or the
+1. `deploy.yml` (runs on `main` only, as today): its build command is now
+   `scripts/build-with-preview.sh`. After the normal build the script picks
+   the preview branch, builds it with base `/danishproject/preview` and
+   copies the result to `dist/preview/`. If nothing is unmerged, or the
    preview build fails, a small stub page says so. The live build never
-   depends on the preview build succeeding.
-2. Which branch: the unmerged branch with the newest commit
-   (`scripts/preview-pick-ref.sh`). A manual run can name a branch instead.
+   depends on the preview build succeeding. The publishing step
+   (`withastro/action`, then `actions/deploy-pages`) is the same as before.
+2. Which branch: the one named in `preview_ref`, else the unmerged branch
+   with the newest commit.
 3. `preview.yml` (runs on every push to a branch other than `main`): asks
-   `deploy.yml` to run on `main`. The deploy itself always runs from `main`,
-   so it works whatever the Pages environment's branch rule is.
+   `deploy.yml` to run on `main` with the pushed branch as `preview_ref`. The
+   deploy itself always runs from `main`, so it works whatever the Pages
+   environment's branch rule is.
 4. Build job gets a read-only token; only the deploy job may write to Pages.
 
 # In the site
