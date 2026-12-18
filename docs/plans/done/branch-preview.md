@@ -2,7 +2,7 @@
 title: Branch preview on GitHub Pages before merge
 owner: rasmus (Claude Code)
 branch: claude/nice-gates-rbxjmr
-status: active
+status: done
 write_set:
   - .github/workflows/deploy.yml
   - .github/workflows/preview.yml
@@ -68,3 +68,22 @@ same code placed in a subfolder of the one Pages artifact.
   workflow runs from `main`.
 - The workflows cannot be run from this session. The build steps are verified
   locally with the same commands; the GitHub side is verified after merge.
+
+# Result (2026-12-18)
+
+Built and pushed. Verified locally with the same script the workflow runs:
+live site and preview built into one `dist/`, served together, 20 Playwright
+checks passed (links stay inside the preview, own storage keys, live progress
+untouched in both directions, audio from the preview folder, label and
+noindex only in the preview). The three fallbacks (switched off, missing
+branch, branch that cannot be built) each publish a stub page and leave the
+live build intact.
+
+On GitHub: `preview.yml` ran on this branch. Its token had `Actions: write`
+and the request reached the dispatch API, which answered "Unexpected inputs
+provided: preview_ref" because `main` still has the old `deploy.yml`. That is
+the expected state before the first merge.
+
+Not verified, possible only after a merge to `main`: the `build-cmd` input of
+`withastro/action` in a real run, and a Pages deploy from a run started by
+`preview.yml`.
