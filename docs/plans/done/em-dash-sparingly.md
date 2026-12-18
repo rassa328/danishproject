@@ -2,7 +2,7 @@
 title: Em dash, sparingly (soften the rule, restore label separators)
 owner: rasmus (Claude Code)
 branch: claude/nice-gates-rbxjmr
-status: active
+status: done
 write_set:
   - AGENTS.md
   - src/components/DrillEngine.svelte
@@ -38,3 +38,9 @@ The user said on 2026-12-18 that the em dash changes went too far: the rule is
 
 Tests, typecheck and build are green, and the rule in AGENTS.md says
 "sparingly".
+
+# Result (2026-12-18)
+
+Rule in AGENTS.md now says "sparingly". Em dash restored in 20 label and
+gloss spots (5 files). The 43 rewritten sentences are kept. Tests (394),
+typecheck and build are green.

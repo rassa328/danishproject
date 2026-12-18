@@ -47,20 +47,20 @@
 
   // a = utan stød, b = med stød (same order as the lesson table).
   const PAIRS: Pair[] = [
-    { a: word('hun', 'hon, utan stød'), b: word('hund', 'hund, med stød') },
-    { a: word('mor', 'mamma, utan stød'), b: word('mord', 'mord, med stød') },
-    { a: word('bønner', 'bönor/böner, utan stød'), b: word('bønder', 'bönder, med stød') },
+    { a: word('hun', 'hon — utan stød'), b: word('hund', 'hund — med stød') },
+    { a: word('mor', 'mamma — utan stød'), b: word('mord', 'mord — med stød') },
+    { a: word('bønner', 'bönor/böner — utan stød'), b: word('bønder', 'bönder — med stød') },
     {
-      a: ipa('læser', 'ˈlɛːsɐ', 'en läsare, utan stød'),
-      b: ipa('læser', 'ˈlɛːʔsɐ', 'läser, verb, med stød'),
+      a: ipa('læser', 'ˈlɛːsɐ', 'en läsare — utan stød'),
+      b: ipa('læser', 'ˈlɛːʔsɐ', 'läser, verb — med stød'),
     },
     {
-      a: ipa('hænder', 'ˈhɛnɐ', 'händer/sker, utan stød'),
-      b: ipa('hænder', 'ˈhɛnʔɐ', 'händer, kroppsdelar, med stød'),
+      a: ipa('hænder', 'ˈhɛnɐ', 'händer/sker — utan stød'),
+      b: ipa('hænder', 'ˈhɛnʔɐ', 'händer, kroppsdelar — med stød'),
     },
     {
-      a: ipa('anden', 'ˈanən', 'den andra, utan stød'),
-      b: ipa('anden', 'ˈanʔən', 'anden, fågeln, med stød'),
+      a: ipa('anden', 'ˈanən', 'den andra — utan stød'),
+      b: ipa('anden', 'ˈanʔən', 'anden, fågeln — med stød'),
     },
   ];
 

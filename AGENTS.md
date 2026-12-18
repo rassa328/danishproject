@@ -24,11 +24,15 @@ This repository is edited concurrently by Claude instances, Codex instances, and
 
 ## Writing
 
-- Never use the em dash character (U+2014), anywhere: site copy, lessons,
-  deck notes, docs, plans, code comments, commit messages and chat replies.
-  Rewrite the sentence with a comma, colon, full stop or parentheses.
-  Set by the user 2026-12-17. Older text in this repo still contains em
-  dashes; do not copy the habit from it.
+- Use the em dash (U+2014) sparingly. Do not overdo it.
+  Fine: as a separator between a word or label and its short explanation
+  ("hon — utan stød", "Enter — nästa").
+  Avoid: as punctuation inside running sentences, where a comma, colon or
+  full stop does the job, and as a habit in chat replies, docs and commit
+  messages.
+  Do not mass-rewrite existing text to add or remove it.
+  Set by the user 2026-12-18. It replaces a stricter "never" rule from the
+  day before, which went too far.
 
 ## Product invariants
 

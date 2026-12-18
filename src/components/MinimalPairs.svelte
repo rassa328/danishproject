@@ -93,7 +93,7 @@
             type="button"
             class="mp-word"
             lang="da"
-            aria-label={`Spela ${pair.a}, utan stød`}
+            aria-label={`Spela ${pair.a} — utan stød`}
             onclick={() => play(keyA, pair.a, pair.aIpa)}
           >
             {pair.a}
@@ -112,7 +112,7 @@
             type="button"
             class="mp-word"
             lang="da"
-            aria-label={`Spela ${pair.b}, med stød`}
+            aria-label={`Spela ${pair.b} — med stød`}
             onclick={() => play(keyB, pair.b, pair.bIpa)}
           >
             {pair.b}

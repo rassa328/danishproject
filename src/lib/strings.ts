@@ -30,7 +30,7 @@ export const UI = {
     // The Zen entry renders as a dot-in-circle icon; these carry its name for
     // tooltips and assistive tech. (Was 'skrivövning'; zen now spans ord+tal.)
     zen: 'Zen',
-    zenLabel: 'Zen: övning',
+    zenLabel: 'Zen — övning',
   },
 
   home: {
@@ -137,7 +137,7 @@ export const UI = {
       freePreA: 'eller ',
       freePreB: 'vill du ändå fortsätta? ',
       freeLink: 'öva fritt',
-      freePost: ' (påverkar inte schemat)',
+      freePost: ' — påverkar inte schemat',
     },
     // Days-until-due → Swedish "next due" phrase (Anki-style spaced repetition).
     nextDueLabel: (days: number): string => {
@@ -193,13 +193,13 @@ export const UI = {
     },
     sourceLegend: 'Vad vill du öva?',
     sourceDue: 'Att repetera (förfallna)',
-    sourceFree: 'Fritt (hela ordförrådet)',
+    sourceFree: 'Fritt — hela ordförrådet',
     sourceSets: 'Valda set',
     setsLegend: 'Välj set',
     setsSelected: (n: number) => (n === 1 ? '1 set valt' : `${n} set valda`),
     setsLessons: 'Lektioner',
     cardCount: 'Längd',
-    sizeFlow: 'Flöde (tills du avslutar)',
+    sizeFlow: 'Flöde — tills du avslutar',
     sizeAll: (n: number) => `Alla (${n})`,
     start: 'Starta',
     noDue: 'Inget förfallet just nu. Allt är repeterat. Välj set eller öva fritt i stället.',
@@ -232,7 +232,7 @@ export const UI = {
     hint: 'Visa svaret (räknas som miss)',
     answerLabel: 'Rätt svar:',
     youWrote: 'Du skrev:',
-    continue: 'Enter: nästa',
+    continue: 'Enter — nästa',
     next: 'Vidare',
     nearMiss: 'Nästan rätt. Så skrivs det:',
     requeued: 'Kortet kommer tillbaka i slutet av omgången.',

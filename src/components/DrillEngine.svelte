@@ -737,11 +737,11 @@
           {#each missedItems as item (item.id)}
             <li>
               {#if item.audio?.kind === 'number'}
-                <strong>{item.answer}</strong> (<span lang="da">{item.prompt}</span>)
+                <strong>{item.answer}</strong> — <span lang="da">{item.prompt}</span>
                 <button type="button" class="replay" onclick={() => playItemAudio(item)}>{F.replay}</button>
               {:else}
                 <strong lang="da">{item.card?.danish ?? item.answer}</strong>
-                {#if item.card} ({item.card.swedish}){/if}
+                {#if item.card} — {item.card.swedish}{/if}
                 {#if item.audio?.kind === 'clip'}
                   <SpeakButton text={item.audio.text} audio={item.audio.url} />
                 {/if}
@@ -810,7 +810,7 @@
             </fieldset>
             {#if sourceId === 'sets'}
               <details class="sets" open={selectedSets.length === 0}>
-                <summary>{T.setsLegend} ({T.setsSelected(selectedSets.length)})</summary>
+                <summary>{T.setsLegend} — {T.setsSelected(selectedSets.length)}</summary>
                 <div class="sets-list">
                   {#if lessons.length > 0}
                     <p class="sets-group">{T.setsLessons}</p>

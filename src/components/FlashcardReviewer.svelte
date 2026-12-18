@@ -889,7 +889,7 @@
             <p class="prompt-caption">{T.clozePrompt}</p>
             <p class="prompt prompt-cloze" lang="da">{clozeText?.text}</p>
             {#if hintOpen}
-              <p class="prompt-ex hint-open">{current.swedish}{#if current.exampleSv}: {current.exampleSv}{/if}</p>
+              <p class="prompt-ex hint-open">{current.swedish}{#if current.exampleSv} — {current.exampleSv}{/if}</p>
             {:else}
               <button type="button" class="hint-toggle" onclick={() => (hintOpen = true)}>{T.clozeHint}</button>
             {/if}
