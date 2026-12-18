@@ -2,7 +2,7 @@
 title: Flashcards, fast flip mode (Vänd)
 owner: rasmus (Claude Code)
 branch: claude/nice-gates-rbxjmr
-status: active
+status: done
 write_set:
   - src/components/FlashcardReviewer.svelte
   - src/components/FlashcardEmptyState.svelte
@@ -14,7 +14,6 @@ write_set:
   - src/lib/swipe.test.ts
   - src/lib/fc-settings.ts
   - src/lib/fc-settings.test.ts
-  - src/lib/storage.test.ts
 verify: npx astro check ; npm test ; npm run build ; Playwright pass over the flip mode (keys, buttons, swipe, reduced motion, persistence)
 opened: 2026-12-18
 ---
@@ -27,9 +26,9 @@ Backlog item "Fast flip-review mode (game-like)", shape agreed 2026-07-11 in
 A new review direction `flip` inside the existing reviewer: see the Swedish,
 think or say the Danish, flip the card, answer yes or no. No typing.
 
-`src/lib/storage.ts` (the `Direction` type), `src/lib/strings.ts` and
-`src/lib/sync-merge.ts` are edited under the claim of `cloud-sync-login.md`
-(same owner, same branch).
+`src/lib/storage.ts` (the `Direction` type), `src/lib/storage.test.ts`,
+`src/lib/strings.ts`, `src/lib/sync-merge.ts` and `src/lib/sync-merge.test.ts`
+are edited under the claim of `cloud-sync-login.md` (same owner, same branch).
 
 # Behaviour
 
@@ -65,3 +64,23 @@ think or say the Danish, flip the card, answer yes or no. No typing.
 # Out of scope
 
 Zen, the drills, sounds, and any redesign of the other modes.
+
+# Result (2026-12-18)
+
+Built by a delegated agent in its own worktree, reviewed and merged.
+405 unit tests pass, typecheck and build are green. Browser checks: the
+agent's 31 and the reviewer's own 15 (keys, buttons, mouse drag, touch,
+reduced motion, record written with a future due date, no overflow at 390 px).
+
+- `session.ts` and `fc-settings.ts` needed no change: flip takes the whole
+  card pool.
+- Sync needed no change: the merge does not look at directions. New tests
+  prove that `::flip` records and a flip default mode survive a merge.
+- A build that does not know `flip` keeps such records untouched. Side effect:
+  its due count includes them, so it may open on "Att repetera (alla)" with
+  nothing to show in its own modes. No data is lost.
+- Picking a mode with the mode buttons is not remembered across a reload.
+  That is how every mode works; only the default mode in the settings is saved.
+
+Not verified: a real finger on a real phone (touch was simulated).
+Wording is a first version for the user to approve.

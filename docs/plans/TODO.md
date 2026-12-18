@@ -68,7 +68,8 @@ Recorded 2026-07-11 from a live review of the deployed site.
   cloze/default prompt text is unaffected). Low-risk, isolated — no keyboard
   shortcut depends on these in the revealed phase (`R`-replay is prompt-only).
 
-- [ ] **Fast flip-review mode (game-like).** Decided 2026-07-11, detailed
+- DONE 2026-12-18 (plan `done/flashcards-flip-mode.md`: built as the direction "Vänd". Reveal sound follows the existing "Automatiskt uttal" setting instead of a new speaker toggle):
+- [x] **Fast flip-review mode (game-like).** Decided 2026-07-11, detailed
   plan-mode session pending. Agreed shape:
   - New review direction `flip` inside the existing reviewer (inherits FSRS
     per-direction records, due-all group, `?direction=flip` links, group
