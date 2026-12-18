@@ -3,13 +3,18 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  # Also started by preview.yml on every push to another branch, with that
+  # branch as preview_ref (docs/preview.md). Always runs from main.
   workflow_dispatch:
+    inputs:
+      preview_ref:
+        description: 'Branch to show under /preview/. Empty: newest unmerged branch. "none": no preview.'
+        required: false
+        default: ''
 
-# Allow GITHUB_TOKEN to deploy to Pages
+# Read-only by default. Only the deploy job may publish to Pages.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # One concurrent deploy; newer pushes cancel in-progress runs
 concurrency:
@@ -33,16 +38,28 @@ jobs:
   build:
     needs: test
     runs-on: ubuntu-latest
+    env:
+      PREVIEW_REF: ${{ inputs.preview_ref }}
     steps:
       - uses: actions/checkout@v6
-      # Builds with npm and uploads the Pages artifact (also injects .nojekyll).
+        with:
+          # All branches with history: the preview step compares them with main.
+          fetch-depth: 0
+      # Installs with npm, runs the build command and uploads dist/ as the
+      # Pages artifact. The command builds the live site, then the preview of
+      # unmerged work into dist/preview/ (docs/preview.md). A failing preview
+      # never fails the live build.
       - uses: withastro/action@v6
         with:
           node-version: 22
+          build-cmd: bash scripts/build-with-preview.sh
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

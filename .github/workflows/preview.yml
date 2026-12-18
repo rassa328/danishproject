@@ -1,0 +1,29 @@
+name: Preview
+
+# A push to any branch other than main asks the deploy workflow to run on
+# main with this branch as the preview. That run rebuilds the live site
+# (unchanged) and puts this branch under /danishproject/preview/
+# (docs/preview.md). The deploy itself always runs from main.
+on:
+  push:
+    branches-ignore: [main]
+
+permissions:
+  actions: write
+
+jobs:
+  request-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask deploy.yml on main to publish this branch as the preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          if gh workflow run deploy.yml --ref main -f "preview_ref=$BRANCH"; then
+            echo "Preview of $BRANCH requested. It is live a few minutes after the deploy run finishes." >> "$GITHUB_STEP_SUMMARY"
+          else
+            # Expected until main has a deploy.yml that accepts preview_ref.
+            echo "::notice::No preview requested: deploy.yml on main did not accept the request. Merge the preview setup to main first."
+          fi
