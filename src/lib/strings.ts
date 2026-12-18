@@ -64,6 +64,20 @@ export const UI = {
     speak: 'Säg',
     cloze: 'Lucka',
     listenSentence: 'Lyssna (mening)',
+    // Fast flip review: see the Swedish, recall the Danish, flip, answer yes/no.
+    flip: 'Vänd',
+    flipPrompt: 'tänk på det danska ordet',
+    flipReveal: 'vänd kortet',
+    flipRevealHint: 'Enter eller mellanslag vänder kortet',
+    // Touch variant: the whole card is the button.
+    flipRevealHintTouch: 'Tryck på kortet för att vända det',
+    flipYes: 'Ja',
+    flipNo: 'Nej',
+    flipYesTitle: 'Högerpil eller enter',
+    flipNoTitle: 'Vänsterpil',
+    flipGradeHint: 'Kunde du ordet? Ja: → eller enter · Nej: ←',
+    // Touch variant: swipe instead of arrow keys.
+    flipGradeHintTouch: 'Kunde du ordet? Svep åt höger för ja, åt vänster för nej',
     choosePrompt: 'välj rätt danska ord',
     listenSentencePrompt: 'lyssna på meningen',
     listenSentenceReveal: 'visa meningen',

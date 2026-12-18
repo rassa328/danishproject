@@ -23,6 +23,7 @@
     type FilteredReason,
   } from '../lib/session.ts';
   import { UI } from '../lib/strings.ts';
+  import { swipeAxis, swipeOutcome, swipeTilt, swipeProgress } from '../lib/swipe.ts';
 
   const T = UI.flashcards;
   // Touch devices get captions without keyboard or mouse references (1–4,
@@ -30,6 +31,10 @@
   // hydration, so the guard never causes a hydration mismatch.
   const coarsePointer =
     typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+  // Flip-mode swipe: with reduced motion the card does not follow the pointer,
+  // a drag just commits or stays (same SSR guard as coarsePointer).
+  const reducedMotion =
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Inställningar + Säkerhetskopiera are temporarily hidden from the UI (user
   // request). `as boolean` keeps the block type-checked (no unreachable-code
   // error) and its handlers/import referenced; flip to true to restore.
@@ -43,6 +48,7 @@
     'listen-sentence': T.listenSentence,
     speak: T.speak,
     cloze: T.cloze,
+    flip: T.flip,
   };
 
   // `cards` is ONLY the curated starter deck (small, inlined as island props so
@@ -117,8 +123,11 @@
   });
   const remaining = $derived(Math.max(0, queue.length - idx));
   // Self-graded modes have no typed answer (speak: rate your pronunciation;
-  // listen-sentence: rate your comprehension) — skip the verdict, never floor.
-  const selfGraded = $derived(direction === 'speak' || direction === 'listen-sentence');
+  // listen-sentence: rate your comprehension; flip: knew it or not), so skip the
+  // verdict, never floor.
+  const selfGraded = $derived(
+    direction === 'speak' || direction === 'listen-sentence' || direction === 'flip',
+  );
   // The grade Enter selects in the revealed phase: Medel (3) when the answer was
   // correct or self-graded, Igen (1) when it was wrong (2–4 are disabled then).
   // Single source of truth for BOTH the Enter handler and the ↵ button indicator.
@@ -164,6 +173,14 @@
   // Times each card re-entered THIS session after an Again grade (caps the
   // reinsertAgain loop). Session-only — never persisted, not rendered.
   let againReentries = new Map<string, number>();
+  // Flip-mode swipe on the revealed card: live horizontal offset (drives the
+  // follow, tilt and edge tint) and the drag bookkeeping behind it.
+  let dragX = $state(0);
+  let dragging = $state(false);
+  let drag: { id: number; x0: number; y0: number; axis: 'x' | 'y' | null } | null = null;
+  // A mouse drag ends in a click on the card; swallow it so a committed swipe
+  // does not also reveal the next card.
+  let swallowClick = false;
 
   // Mode gating: eligible-card counts for the filtered directions, recomputed
   // when the pool changes (group/tag change) — cheap pure session.ts calls.
@@ -366,11 +383,15 @@
   }
 
   // 'listen-sentence': audio already played on prompt; reveal just shows the text
-  // for self-graded comprehension.
+  // for self-graded comprehension. 'flip': reveal the Danish; autoSpeakReveal
+  // voices it like the reading modes (it is a no-op for listen-sentence).
   function revealSelf() {
     if (phase !== 'prompt' || !current) return;
     phase = 'revealed';
-    tick().then(() => container?.focus());
+    tick().then(() => {
+      container?.focus();
+      void autoSpeakReveal();
+    });
   }
 
   // 'speak': the learner says the word from the Swedish prompt, then reveals to
@@ -538,6 +559,9 @@
   function grade(g: ReviewGrade) {
     if (grading || phase !== 'revealed' || !current) return;
     grading = true;
+    drag = null;
+    dragging = false;
+    dragX = 0;
     try {
       // Self-graded modes (speak) trust the learner's rating; typed modes floor a
       // wrong answer to Again.
@@ -581,6 +605,17 @@
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
     if (phase === 'revealed') {
+      // Flip is binary: → or Enter = knew it (Good), ← = did not (Again).
+      if (direction === 'flip') {
+        if (e.key === 'ArrowRight' || e.key === 'Enter') {
+          e.preventDefault();
+          grade(Rating.Good as ReviewGrade);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          grade(Rating.Again as ReviewGrade);
+        }
+        return;
+      }
       if (e.key >= '1' && e.key <= '4') {
         e.preventDefault();
         grade(Number(e.key) as ReviewGrade);
@@ -610,7 +645,7 @@
       if (direction === 'speak') {
         e.preventDefault();
         revealSpeak();
-      } else if (direction === 'listen-sentence') {
+      } else if (direction === 'listen-sentence' || direction === 'flip') {
         e.preventDefault();
         revealSelf();
       }
@@ -621,6 +656,70 @@
       void playPrompt();
     }
   }
+
+  // ---- Flip-mode swipe (gesture maths in lib/swipe.ts) ----
+  // Pointer events on the revealed card: the card follows a horizontal drag and
+  // a release past the threshold grades (right = Good, left = Again); anything
+  // shorter springs back. Mostly vertical drags are left to the page scroll
+  // (the card has touch-action: pan-y). Drags that start on a control (play
+  // buttons) are ignored so those stay tappable.
+  function onCardPointerDown(e: PointerEvent) {
+    swallowClick = false; // a fresh press: only its own drag may swallow its click
+    if (direction !== 'flip' || phase !== 'revealed' || !e.isPrimary) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if ((e.target as HTMLElement | null)?.closest('button, a')) return;
+    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, axis: null };
+  }
+  function onCardPointerMove(e: PointerEvent) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x0;
+    if (drag.axis === null) {
+      drag.axis = swipeAxis(dx, e.clientY - drag.y0);
+      if (drag.axis === 'x') {
+        dragging = true;
+        try {
+          (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+        } catch {
+          /* pointer already gone: the drag still works inside the card */
+        }
+      }
+    }
+    if (drag.axis !== 'x') return;
+    e.preventDefault();
+    dragX = dx;
+  }
+  function onCardPointerUp(e: PointerEvent) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const committed = drag.axis === 'x' ? swipeOutcome(e.clientX - drag.x0) : null;
+    swallowClick = drag.axis === 'x';
+    drag = null;
+    dragging = false;
+    dragX = 0;
+    if (committed) grade((committed === 'right' ? Rating.Good : Rating.Again) as ReviewGrade);
+  }
+  function onCardClick(e: MouseEvent) {
+    if (swallowClick) {
+      swallowClick = false;
+      return;
+    }
+    // Controls handle their own clicks (a Ja/Nej grade must not bubble up
+    // into revealing the next card).
+    if ((e.target as HTMLElement | null)?.closest('button, a')) return;
+    if (direction === 'flip' && phase === 'prompt') revealSelf();
+  }
+  function onCardPointerCancel() {
+    drag = null;
+    dragging = false;
+    dragX = 0;
+  }
+  // The revealed flip card's follow transform and edge tint. Reduced motion:
+  // no follow at all (the release still commits or not).
+  const cardSwipeStyle = $derived.by(() => {
+    if (direction !== 'flip' || phase !== 'revealed' || dragX === 0 || reducedMotion) return undefined;
+    const tint = dragX > 0 ? 'var(--ok)' : 'var(--red)';
+    const pct = Math.round(swipeProgress(dragX) * 70);
+    return `transform: translateX(${dragX}px) rotate(${swipeTilt(dragX).toFixed(2)}deg); border-color: color-mix(in oklab, ${tint} ${pct}%, var(--bd1)); box-shadow: inset 0 0 0 2px color-mix(in oklab, ${tint} ${pct}%, transparent), 0 1px 2px var(--sh1), 0 16px 40px var(--sh2);`;
+  });
 
   function exportBackup() {
     const blob = new Blob([store.exportBackup()], { type: 'application/json' });
@@ -796,6 +895,7 @@
     <label class="mode" title={listenSentenceCount === 0 ? T.listenSentenceUnavailable : undefined}><input type="radio" name="dir" value="listen-sentence" bind:group={direction} disabled={listenSentenceCount === 0} onchange={() => restartGuarded(() => (direction = prevDirection))} />{T.listenSentence}{#if listenSentenceCount === 0}&nbsp;(0){/if}</label>
     <label class="mode"><input type="radio" name="dir" value="speak" bind:group={direction} onchange={() => restartGuarded(() => (direction = prevDirection))} />{T.speak}</label>
     <label class="mode" title={clozeCount === 0 ? T.clozeUnavailable : undefined}><input type="radio" name="dir" value="cloze" bind:group={direction} disabled={clozeCount === 0} onchange={() => restartGuarded(() => (direction = prevDirection))} />{T.cloze}{#if clozeCount === 0}&nbsp;(0){/if}</label>
+    <label class="mode"><input type="radio" name="dir" value="flip" bind:group={direction} onchange={() => restartGuarded(() => (direction = prevDirection))} />{T.flip}</label>
   </fieldset>
 
   <section
@@ -859,7 +959,20 @@
         </div>
       </div>
     {:else if current}
-      <div class="card">
+      <!-- Flip mode: a tap anywhere on the card reveals (keyboard: Enter/Space
+           on the reviewer), and the revealed card is swipeable to grade. -->
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <div
+        class="card"
+        class:flip-card={direction === 'flip'}
+        class:dragging
+        style={cardSwipeStyle}
+        onclick={onCardClick}
+        onpointerdown={onCardPointerDown}
+        onpointermove={onCardPointerMove}
+        onpointerup={onCardPointerUp}
+        onpointercancel={onCardPointerCancel}
+      >
         <div class="card-top">
           <p class="progress" aria-live="polite">{T.progress(idx + 1, queue.length, remaining)}</p>
           <!-- reviewed/(reviewed+remaining), not idx/queue.length: reinsertAgain grows
@@ -935,6 +1048,12 @@
               <div class="reveal-row">
                 <button type="button" class="text-btn reveal-btn" title={T.revealKeyTitle} onclick={revealSelf}>{T.listenSentenceReveal} <span class="key" aria-hidden="true">enter</span></button>
               </div>
+            {:else if direction === 'flip'}
+              <p class="prompt-caption instr">{T.flipPrompt}</p>
+              <span class="hairline" aria-hidden="true"></span>
+              <div class="reveal-row">
+                <button type="button" class="text-btn reveal-btn" title={T.revealKeyTitle} onclick={revealSelf}>{T.flipReveal} <span class="key" aria-hidden="true">enter</span></button>
+              </div>
             {:else}
               <form class="answer-form" onsubmit={(e) => { e.preventDefault(); submit(); }}>
                 <label class="vh" for="answer">{T.inputLabel}</label>
@@ -980,19 +1099,28 @@
               {#if current.exampleDa}<p class="ex" lang="da">{current.exampleDa} <SpeakButton bind:this={exampleSpeak} text={current.exampleDa} audio={current.audioExample} label={T.hear} showLabel={false} bars={exBars} barWidth={2.5} barGap={2} /></p>{/if}
               {#if current.note}<p class="note"><span class="obs" aria-hidden="true">OBS</span>{current.note}</p>{/if}
               {#if selfGraded && speakSilent}<p class="hint">{T.noAudio}</p>{/if}
+              {#if direction === 'flip'}
+              <div class="grade-pills flip-grades">
+                <button type="button" class="grade again" title={T.flipNoTitle} onclick={() => grade(Rating.Again as ReviewGrade)}><span class="gd" aria-hidden="true">←</span>{T.flipNo}</button>
+                <button type="button" class="grade yes is-default" title={T.flipYesTitle} onclick={() => grade(Rating.Good as ReviewGrade)}>{T.flipYes}<span class="gd" aria-hidden="true">→</span></button>
+              </div>
+              {:else}
               <div class="grade-pills">
                 <button type="button" class="grade again" class:is-default={defaultGrade === 1} onclick={() => grade(1 as ReviewGrade)}><span class="gd" aria-hidden="true">1</span>{T.grades.again}{#if defaultGrade === 1}<span class="default-grade-enter-hint" aria-hidden="true">↵</span>{/if}</button>
                 <button type="button" class="grade" onclick={() => grade(2 as ReviewGrade)} disabled={!selfGraded && !wasCorrect}><span class="gd" aria-hidden="true">2</span>{T.grades.hard}</button>
                 <button type="button" class="grade" class:is-default={defaultGrade === 3} onclick={() => grade(3 as ReviewGrade)} disabled={!selfGraded && !wasCorrect}><span class="gd" aria-hidden="true">3</span>{T.grades.good}{#if defaultGrade === 3}<span class="default-grade-enter-hint" aria-hidden="true">↵</span>{/if}</button>
                 <button type="button" class="grade" onclick={() => grade(4 as ReviewGrade)} disabled={!selfGraded && !wasCorrect}><span class="gd" aria-hidden="true">4</span>{T.grades.easy}</button>
               </div>
+              {/if}
             </div>
           {/if}
         </div>
       </div>
       <!-- Helper caption sits below the card (design §8.7), still keyed to the
            revealed state and carrying the same per-mode copy. -->
-      {#if phase === 'revealed'}
+      {#if direction === 'flip'}
+        <p class="card-hint">{#if phase === 'revealed'}{coarsePointer ? T.flipGradeHintTouch : T.flipGradeHint}{:else}{coarsePointer ? T.flipRevealHintTouch : T.flipRevealHint}{/if}</p>
+      {:else if phase === 'revealed'}
         <p class="card-hint">{#if direction === 'listen-sentence'}{coarsePointer ? T.comprehendHintTouch : T.comprehendHint}{:else if selfGraded}{coarsePointer ? T.selfGradeHintTouch : T.selfGradeHint}{:else}{coarsePointer ? T.gradeKeysHintTouch : T.gradeKeysHint}{/if}</p>
       {/if}
     {/if}
@@ -1208,6 +1336,15 @@
     padding: 30px clamp(20px, 5vw, 36px);
     box-shadow: 0 1px 2px var(--sh1), 0 16px 40px var(--sh2);
   }
+  /* Flip mode: vertical pans stay with the page, horizontal drags go to the
+     swipe handler. The card springs back when a drag is released short. */
+  .card.flip-card { touch-action: pan-y; }
+  @media (prefers-reduced-motion: no-preference) {
+    .card.flip-card:not(.dragging) {
+      transition: transform 220ms cubic-bezier(0.2, 0.8, 0.3, 1), border-color 220ms ease, box-shadow 220ms ease;
+    }
+  }
+  .card.flip-card.dragging { user-select: none; cursor: grabbing; }
   .card-top { display: flex; flex-direction: column; }
   .progress { color: var(--mut3); font-size: 12.5px; margin: 0; }
   .progress-track {
@@ -1558,6 +1695,8 @@
   }
   .grade:hover { border-color: var(--ink); }
   .grade.again:hover { border-color: var(--red); color: var(--red); }
+  .grade.yes:hover { border-color: var(--ok); color: var(--ok); }
+  .flip-grades .grade { min-width: 96px; justify-content: center; }
   .grade.again:hover .gd { color: var(--red); }
   .grade:disabled { opacity: 0.5; cursor: not-allowed; }
   .grade:disabled:hover { border-color: var(--bd4); }

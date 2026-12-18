@@ -101,9 +101,10 @@ describe('Store: settings + grading', () => {
     expect(s.newCardsToday(day(2026, 5, 22, 8))).toBe(0); // next day resets
   });
 
-  it('DIRECTIONS lists all six review directions incl. listen-sentence', () => {
+  it('DIRECTIONS lists all seven review directions incl. listen-sentence and flip', () => {
     expect(DIRECTIONS).toContain('listen-sentence');
-    expect(DIRECTIONS.length).toBe(6);
+    expect(DIRECTIONS).toContain('flip');
+    expect(DIRECTIONS.length).toBe(7);
   });
 
   it('selectedGroupId persists, and older blobs without it read as "" (unset)', () => {

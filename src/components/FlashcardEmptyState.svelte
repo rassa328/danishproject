@@ -43,6 +43,7 @@
     'listen-sentence': T.listenSentence,
     speak: T.speak,
     cloze: T.cloze,
+    flip: T.flip,
   };
 
   let pulse = $state(0); // waveform sweep counter — bumps only when sound starts

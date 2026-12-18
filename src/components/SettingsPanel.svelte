@@ -16,6 +16,7 @@
     'listen-sentence': F.listenSentence,
     speak: F.speak,
     cloze: F.cloze,
+    flip: F.flip,
   };
 
   const s = store.getSettings();

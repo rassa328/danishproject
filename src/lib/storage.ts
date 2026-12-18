@@ -15,13 +15,17 @@ import { STORAGE_PREFIX } from './preview.ts';
 // produce it is matchAnswer-graded. 'listen-sentence' plays the example sentence
 // audio (text hidden) and is self-graded for comprehension — connected-speech
 // listening, the core gap for a Swede.
+// 'flip' (Vänd) is the fast flip review: Swedish prompt, recall the Danish,
+// reveal, then a binary self-grade (Good or Again). Its records are ordinary
+// `<id>::flip` records; builds that predate it leave them untouched.
 export type Direction =
   | 'produce'
   | 'listen'
   | 'recognize'
   | 'speak'
   | 'cloze'
-  | 'listen-sentence';
+  | 'listen-sentence'
+  | 'flip';
 
 /** Runtime list (the union has no runtime form) — radio order + URL validation. */
 export const DIRECTIONS: Direction[] = [
@@ -31,6 +35,7 @@ export const DIRECTIONS: Direction[] = [
   'listen-sentence',
   'speak',
   'cloze',
+  'flip',
 ];
 
 /** ts-fsrs Card persisted verbatim (Dates as ISO) + our app-level flags. */

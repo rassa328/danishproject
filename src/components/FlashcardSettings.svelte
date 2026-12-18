@@ -31,6 +31,7 @@
     { dir: 'listen-sentence', label: F.listenSentence },
     { dir: 'speak', label: F.speak },
     { dir: 'cloze', label: F.cloze },
+    { dir: 'flip', label: F.flip },
   ];
   const RET_CHIPS: { pct: number; label: string }[] = [
     { pct: 85, label: T.retentionRelaxed },

@@ -274,9 +274,30 @@ describe('eligibleForDirection', () => {
   it('filters per direction and passes everything else through', () => {
     expect(ids(eligibleForDirection(cards, 'cloze'))).toEqual(['c1']);
     expect(ids(eligibleForDirection(cards, 'listen-sentence'))).toEqual(['c1']);
-    for (const d of ['produce', 'recognize', 'listen', 'speak'] as const) {
+    for (const d of ['produce', 'recognize', 'listen', 'speak', 'flip'] as const) {
       expect(eligibleForDirection(cards, d)).toHaveLength(3);
     }
+  });
+});
+
+describe('buildQueue: flip direction', () => {
+  it('schedules flip from its own records, independent of the other directions', () => {
+    const cards = [card('a'), card('b'), card('c')];
+    const srs = srsView({
+      'a::flip': rec(daysAgo(1)), // due in flip
+      'b::flip': rec(new Date(T0.getTime() + 86_400_000)), // not yet due in flip
+      'b::produce': rec(daysAgo(1)), // due elsewhere: irrelevant to flip
+    });
+    const { queue, filteredReason } = build(cards, { direction: 'flip', srs });
+    expect(filteredReason).toBe('none');
+    // a is due; c is new; b is scheduled in flip and not due.
+    expect(ids(queue).sort()).toEqual(['a', 'c']);
+  });
+
+  it('counts due flip records on the done screen', () => {
+    const srs = srsView({ 'a::flip': rec(daysAgo(1)) });
+    const split = dueByDirection({ pool: [card('a')], directions: ['produce', 'flip'], srs, now: T0 });
+    expect(split).toEqual([{ direction: 'flip', count: 1 }]);
   });
 });
 

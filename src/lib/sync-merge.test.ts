@@ -289,6 +289,31 @@ describe('mergeRoots never deletes local data it does not understand', () => {
   });
 });
 
+describe('flip direction records (Vänd)', () => {
+  it('a ::flip record is accepted, merged by the usual rule and uploaded', () => {
+    const older = rec({ last_review: '2026-06-01T00:00:00.000Z' });
+    const newer = rec({ last_review: '2026-06-03T00:00:00.000Z', reps: 3 });
+    const local = root({ srs: { 'v1::flip': older, 'v1::produce': rec() } });
+    const remote = root({ srs: { 'v1::flip': newer, 'v2::flip': rec({ reps: 5 }) } });
+    const m = mergeRoots(local, remote);
+    expect(m.srs['v1::flip']).toEqual(newer);
+    expect(m.srs['v2::flip']?.reps).toBe(5);
+    expect(m.srs['v1::produce']).toEqual(rec());
+    expect(Object.keys(toSynced(m).srs).sort()).toEqual(['v1::flip', 'v1::produce', 'v2::flip']);
+    expect(mergeSynced(remote, local)).toEqual(mergeSynced(local, remote));
+  });
+
+  it('a remote with only ::flip records survives a merge into an empty local copy', () => {
+    const remote = root({ srs: { 'v9::flip': rec() } });
+    expect(mergeRoots(emptySrsRoot(), remote).srs).toEqual({ 'v9::flip': rec() });
+  });
+
+  it('flip as the default study mode syncs like any other', () => {
+    const remote = { ...root(), settings: { ...DEFAULT_SETTINGS, directions: ['flip'] }, settingsUpdatedAt: 5 };
+    expect(mergeRoots(root(), remote).settings.directions).toEqual(['flip']);
+  });
+});
+
 describe('schema guard', () => {
   it('current or unversioned data is accepted', () => {
     expect(prepareRemote({ schemaVersion: SRS_SCHEMA_VERSION, onboarded: true })).toMatchObject({

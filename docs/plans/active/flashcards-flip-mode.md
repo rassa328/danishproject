@@ -14,6 +14,7 @@ write_set:
   - src/lib/swipe.test.ts
   - src/lib/fc-settings.ts
   - src/lib/fc-settings.test.ts
+  - src/lib/storage.test.ts
 verify: npx astro check ; npm test ; npm run build ; Playwright pass over the flip mode (keys, buttons, swipe, reduced motion, persistence)
 opened: 2026-12-18
 ---
