@@ -7,6 +7,7 @@
 import { newCard, review, Rating, type ReviewGrade, type FsrsCard } from './srs.ts';
 import type { Card } from './vocab.ts';
 import { localDayIso, daysBetween } from './day.ts';
+import { STORAGE_PREFIX } from './preview.ts';
 
 // 'speak' (shadowing) is self-graded: the learner says the word aloud, hears the
 // native clip, and rates their own pronunciation — no typed answer to check.
@@ -115,8 +116,9 @@ export interface WriteResult {
   quotaExceeded?: boolean;
 }
 
-const SRS_KEY = 'dansk4svensk:srs:v1';
-const DECKS_KEY = 'dansk4svensk:decks:v1';
+// STORAGE_PREFIX is empty except in a preview build, which keeps its own copy.
+const SRS_KEY = STORAGE_PREFIX + 'dansk4svensk:srs:v1';
+const DECKS_KEY = STORAGE_PREFIX + 'dansk4svensk:decks:v1';
 const SCHEMA_VERSION = 1;
 
 /** The SRS key (cross-tab `storage` events) and the schema this build writes. */
@@ -125,7 +127,7 @@ export const SRS_SCHEMA_VERSION = SCHEMA_VERSION;
 /** Changes on every normal SRS save; cloud sync clears it only if it still
  *  holds the token seen when the upload was built (a grade made mid-push
  *  keeps the store dirty). */
-export const SRS_DIRTY_KEY = 'dansk4svensk:srs:dirty';
+export const SRS_DIRTY_KEY = STORAGE_PREFIX + 'dansk4svensk:srs:dirty';
 
 // ---- module-level coordination between Store instances (one per island) ----
 

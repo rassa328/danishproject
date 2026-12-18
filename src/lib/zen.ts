@@ -21,6 +21,7 @@ import {
   type DrillSessionId,
 } from './drill-modes.ts';
 import type { GroupMatch, StudyGroup } from './deck-groups.ts';
+import { STORAGE_PREFIX } from './preview.ts';
 import type { QueueLimits, Rng, SrsView } from './session.ts';
 import type { Card } from './vocab.ts';
 import type { Direction } from './storage.ts';
@@ -414,7 +415,7 @@ export function zenReveal(zi: ZenItem, typed: string, correct: boolean): ZenReve
 // Prefs
 
 /** v2: the 2026-07-11 flow rework (mode → riktning → källa → nivå). */
-export const PREFS_KEY = 'zen.prefs.v2';
+export const PREFS_KEY = STORAGE_PREFIX + 'zen.prefs.v2';
 
 export interface ZenPrefs {
   mode: ZenMode | null;

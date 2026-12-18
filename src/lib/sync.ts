@@ -20,11 +20,12 @@ import {
   withLocalFields,
   type SyncedRoot,
 } from './sync-merge.ts';
+import { STORAGE_PREFIX } from './preview.ts';
 
 /** Window event fired after a sync changed local data. */
 export const SYNCED_EVENT = 'dansk4svensk:synced';
 /** Local bookkeeping key (also read by the boot script: `active`). */
-export const SYNC_META_KEY = 'dansk4svensk:sync:v1';
+export const SYNC_META_KEY = STORAGE_PREFIX + 'dansk4svensk:sync:v1';
 /** Debounce after the last progress write before syncing. */
 export const SYNC_DEBOUNCE_MS = 30_000;
 /** Push attempts per run before giving up on repeated rev conflicts. */

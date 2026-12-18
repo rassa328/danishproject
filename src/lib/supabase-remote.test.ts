@@ -269,6 +269,7 @@ describe('boot script', () => {
     // SiteHead's script must not import sync.ts (it would bundle the SRS
     // library for every visitor), so the key is a literal there.
     const src = readFileSync(new URL('../components/SiteHead.astro', import.meta.url), 'utf8');
-    expect(src).toContain(`localStorage.getItem('${SYNC_META_KEY}')`);
+    // STORAGE_PREFIX is empty in tests, so SYNC_META_KEY is the bare key here.
+    expect(src).toContain(`localStorage.getItem(STORAGE_PREFIX + '${SYNC_META_KEY}')`);
   });
 });

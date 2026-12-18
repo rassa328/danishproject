@@ -15,13 +15,14 @@ import {
   type SyncStatus,
 } from './sync.ts';
 import { defaultKV } from './storage.ts';
+import { STORAGE_PREFIX } from './preview.ts';
 import { SUPABASE_KEY, SUPABASE_URL, SYNC_ENABLED } from './sync-config.ts';
 import type { SupabaseRemote } from './supabase-remote.ts';
 
 /** Where the SDK keeps its session. Set explicitly (instead of the SDK's
  *  default derived from the project URL) so this module can tell "a session
  *  may exist" without loading the SDK. */
-export const AUTH_STORAGE_KEY = 'dansk4svensk:auth';
+export const AUTH_STORAGE_KEY = STORAGE_PREFIX + 'dansk4svensk:auth';
 
 /** URL parameters an OAuth round trip can leave behind. */
 const AUTH_PARAMS = ['code', 'sb_flow_id', 'error', 'error_code', 'error_description'];
