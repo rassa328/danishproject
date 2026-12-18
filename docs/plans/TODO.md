@@ -8,7 +8,8 @@ Recorded 2026-07-11 from a live review of the deployed site.
 
 ## Flashcards (reviewer)
 
-- [ ] **Explain the four grade buttons in the UI** (decision changed
+- DONE 2026-12-18 (plan `done/backlog-flashcards-daily-practice.md`: the caption under a revealed card now says what the grades do. The Enter part was decided differently later, in PR #25: Enter grades the marked default):
+- [x] **Explain the four grade buttons in the UI** (decision changed
   2026-07-11: KEEP the 1–4 grades and shortcuts — user originally wanted them
   gone, then saw what they do and reversed). The grades matter: measured with
   the app's own scheduler at 0.9 retention, a mature card next comes due in
@@ -39,18 +40,22 @@ Recorded 2026-07-11 from a live review of the deployed site.
   `src/lib/char-map.ts` (input-side live remap) and `session.ts` `foldSwedish`
   (comparison-side) are two deliberate layers today; unify into one shared
   module eventually.
-- [ ] **"Repetera förfallna" is a dead button when nothing is due.** On the
+- DONE 2026-12-18 (same plan: the button is shown only when a scheduled restart would serve a card):
+- [x] **"Repetera förfallna" is a dead button when nothing is due.** On the
   "Inga kort att repetera just nu" screen the button (`FlashcardReviewer.svelte:570`)
   is clickable but `start(false)` rebuilds an empty queue and re-renders the
   same screen — a silent no-op that reads as broken. Hide it when nothing is
   due, or replace it with when the next card comes due.
-- [ ] **Remove the 🔥 from the streak line.** "no tacky emojis."
+- DONE 2026-12-18 (already gone on `main`, the line reads "1 dag i rad"):
+- [x] **Remove the 🔥 from the streak line.** "no tacky emojis."
   `strings.ts:253` (`🔥 1 dag i rad`), shown on the done screen and in
   ProgressSummary. Plain text: `1 dag i rad`.
-- [ ] **Reword "Läs en lektion →".** User: "man läser inte en lektion."
+- DONE 2026-12-18 (same plan: now "Gå till lektionerna →", first wording, the user may change it):
+- [x] **Reword "Läs en lektion →".** User: "man läser inte en lektion."
   `strings.ts:97`, done-screen link. Needs a verb that matches what lessons
   are (listening/doing): e.g. "Gå till lektionerna →" — user picks the wording.
-- [ ] **Lyssna / Lyssna (mening): drop the prompt playback controls on the
+- DONE 2026-12-18 (same plan: the prompt controls render in the prompt phase only):
+- [x] **Lyssna / Lyssna (mening): drop the prompt playback controls on the
   solution screen.** Requested 2026-07-12 20:21. In listen and listen-sentence,
   the prompt's replay controls (the 1× voice-graph play button + the 0.75×
   slow-replay) currently keep showing after the answer is revealed — redundant,
@@ -115,7 +120,8 @@ Recorded 2026-07-11 from a live review of the deployed site.
 
 ## Home page
 
-- [ ] **Redesign or remove the "Daglig praktik" block (DailyMission + InputLog).**
+- DONE 2026-12-18 (same plan: removed. Components, strings and store methods are gone; saved `missionLog` / `inputLog` data is left untouched as legacy fields):
+- [x] **Redesign or remove the "Daglig praktik" block (DailyMission + InputLog).**
   User verdict: "this i hate — looks some kindergarden shit. it should not be a
   diary but a practice tool, and not some 'do this when you cook food'."
   Concretely rejected: mission prompts like "Tänk högt på danska medan du lagar
@@ -128,7 +134,8 @@ Recorded 2026-07-11 from a live review of the deployed site.
 
 ## Visual
 
-- [ ] **Ghost letters: Å renders as a plain "A".** User: "the ghost letters are
+- DONE 2026-12-18 (already fixed on `main`, commit 12e3aba):
+- [x] **Ghost letters: Å renders as a plain "A".** User: "the ghost letters are
   not supposed to be æ, ø and just an a?" Root cause confirmed:
   `.ghost-head { overflow: hidden }` + the 4–8rem ghost span centered in a much
   shorter header (`global.css:145-163`) crops the glyphs top and bottom, and

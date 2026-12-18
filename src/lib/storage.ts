@@ -68,8 +68,8 @@ export interface Settings {
   selectedGroupId: string;
 }
 
-/** A logged piece of real Danish input (TV, podcast, conversation…) plus any
- *  new words the learner noticed — the bridge between the app and immersion. */
+/** Legacy: an entry written by the removed "Daglig praktik" input log. The
+ *  type stays so old saved data and backups pass through untouched. */
 export interface InputEntry {
   id: string;
   at: number;
@@ -89,9 +89,9 @@ export interface SrsRoot {
   /** ms epoch of the last setSettings: the cloud-sync merge keeps the newer
    *  settings object. Additive (no schema bump); missing reads as 0. */
   settingsUpdatedAt?: number;
-  // Phase 6 — added without a schema bump (predates the MIGRATIONS ladder,
-  // which has since made bumps non-destructive); read defensively (?? / ??=)
-  // since older saved blobs won't have them.
+  // Legacy: written by the removed "Daglig praktik" block. Nothing reads them
+  // any more. They stay so old saved blobs and backups pass through untouched,
+  // and sync keeps treating them as device-only.
   missionLog?: Record<string, boolean>; // YYYY-MM-DD -> done
   inputLog?: InputEntry[];
   // Per-day new-card introductions (shared across directions) for a true daily
@@ -537,50 +537,6 @@ export class Store {
       if (due > t && (best === null || due < best)) best = due;
     }
     return best === null ? null : new Date(best);
-  }
-
-  // ---- daily output missions (bridge to real speaking) ----
-  isMissionDone(dateIso: string): boolean {
-    return this.loadSrs().missionLog?.[dateIso] === true;
-  }
-  setMissionDone(dateIso: string, done = true): WriteResult {
-    const root = this.loadSrs();
-    (root.missionLog ??= {})[dateIso] = done;
-    return this.saveSrs();
-  }
-
-  // ---- input log (Danish media/conversations + noticed words) ----
-  getInputLog(): InputEntry[] {
-    const root = this.loadSrs();
-    const log = root.inputLog ?? [];
-    // Backfill ids on entries persisted before `id` existed, so keyed lists are
-    // unique and remove-by-id targets a single entry (else legacy rows share an
-    // undefined key and one delete would drop them all).
-    let changed = false;
-    log.forEach((e, i) => {
-      if (!e.id) {
-        e.id = `legacy-${e.at}-${i}`;
-        changed = true;
-      }
-    });
-    if (changed) {
-      root.inputLog = log;
-      this.saveSrs();
-    }
-    return log;
-  }
-  /** Prepend an entry (newest first); cap the log so the hot blob stays small. */
-  addInputEntry(entry: InputEntry): WriteResult {
-    const root = this.loadSrs();
-    const log = (root.inputLog ??= []);
-    log.unshift(entry);
-    root.inputLog = log.slice(0, 200);
-    return this.saveSrs();
-  }
-  removeInputEntry(id: string): WriteResult {
-    const root = this.loadSrs();
-    root.inputLog = (root.inputLog ?? []).filter((e) => e.id !== id);
-    return this.saveSrs();
   }
 
   markLessonComplete(slug: string, at: number): WriteResult {

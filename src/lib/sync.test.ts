@@ -68,6 +68,11 @@ function device(server: FakeServer, user: { id: string | null }, kv: KV = memory
   return { kv, store: new Store(kv), engine, calls, emit, remote };
 }
 
+/** Put device-only legacy data on a device (the `missionLog` of the removed
+ *  "Daglig praktik" block): it must never be uploaded. */
+const setLegacyMission = (store: Store, day: string) =>
+  store.syncApply({ ...store.syncSnapshot(), missionLog: { [day]: true } });
+
 const rowSrs = (server: FakeServer, uid: string) =>
   (server.rows.get(uid)?.data as { srs: Record<string, unknown> }).srs;
 
@@ -76,7 +81,7 @@ describe('sync engine: flow', () => {
     const server = new FakeServer();
     const a = device(server, { id: 'u1' });
     a.store.grade('v1', 'produce', Rating.Good, T0);
-    a.store.setMissionDone('2026-06-20');
+    setLegacyMission(a.store, '2026-06-20');
     const st = await a.engine.sync();
     expect(st.state).toBe('ok');
     expect(st.lastSyncedAt).toBe(1000);
@@ -220,7 +225,7 @@ describe('sync engine: accounts and guards', () => {
 
     const a = device(server, user);
     a.store.grade('mine', 'produce', Rating.Good, T0);
-    a.store.setMissionDone('2026-06-20');
+    setLegacyMission(a.store, '2026-06-20');
     await a.engine.sync();
     const u1Blob = a.kv.getItem(SRS);
 
@@ -229,7 +234,7 @@ describe('sync engine: accounts and guards', () => {
     const s = new Store(a.kv);
     expect(s.getRecord('mine', 'produce')).toBeNull();
     expect(s.getRecord('theirs', 'produce')).not.toBeNull();
-    expect(s.isMissionDone('2026-06-20')).toBe(false); // device-only logs reset too
+    expect(s.syncSnapshot().missionLog?.['2026-06-20']).toBeUndefined(); // device-only logs reset too
     expect(a.kv.getItem(`${SRS}:pre-reset`)).toBe(u1Blob);
     expect(Object.keys(rowSrs(server, 'u2'))).toEqual(['theirs::produce']); // u1 not merged in
     expect(Object.keys(rowSrs(server, 'u1'))).toEqual(['mine::produce']);

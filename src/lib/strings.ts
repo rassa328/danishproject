@@ -105,16 +105,18 @@ export const UI = {
     correct: 'Rätt',
     incorrect: 'Fel',
     grades: { again: 'Igen', hard: 'Svårt', good: 'Medel', easy: 'Lätt' },
-    gradeKeysHint: 'tangenterna 1–4 graderar och styr hur ofta ordet repeteras · klicka på ordet för att höra det',
-    // Touch variant — no keyboard on a phone; tapping replaces clicking.
-    gradeKeysHintTouch: 'knapparna graderar och styr hur ofta ordet repeteras · tryck på ordet för att höra det',
+    // What the four grades do. The digits are printed on the buttons, so the
+    // caption does not name the keys.
+    gradeKeysHint: 'Igen: kortet kommer snart tillbaka · Svårt, Medel, Lätt: det vilar allt längre · klicka på ordet för att höra det',
+    // Touch variant: tapping replaces clicking.
+    gradeKeysHintTouch: 'Igen: kortet kommer snart tillbaka · Svårt, Medel, Lätt: det vilar allt längre · tryck på ordet för att höra det',
     wrongHint: 'Fel svar räknas som ”Igen”.',
     saveError: 'Kunde inte spara framsteg. Din lagring kan vara full.',
     doneTitle: 'Klart för nu!',
     doneEmpty: 'Inget att repetera i den här leken just nu. Välj en annan lek eller öva fritt.',
     dueAllEmpty: 'Inget förfallet just nu. Allt är repeterat.',
     stillDue: (n: number, mode: string) => `${n} kvar i ${mode} →`,
-    toLessons: 'Läs en lektion →',
+    toLessons: 'Gå till lektionerna →',
     repeatDue: 'Repetera förfallna',
     practiceFree: 'Öva fritt (påverkar inte schemat)',
     // "Deck complete" empty state — a mini flashcard teaching "færdig" (klar)
@@ -442,50 +444,6 @@ export const UI = {
     decrease: 'Minska',
     increase: 'Öka',
     unlimited: 'obegränsat',
-  },
-
-  // Daily output missions + input log — the bridge from the app to real Danish.
-  practice: {
-    heading: 'Daglig praktik',
-    intro:
-      'Du blir flytande av att använda språket. En liten taluppgift om dagen, och logga danskan du faktiskt möter.',
-    missionTitle: 'Dagens taluppgift',
-    missionDone: 'Klarad ✓',
-    missionMarkDone: 'Markera som klarad',
-    focusWords: 'Försök få med:',
-    // Each focus word is click-to-hear, so the task never starts from silent text.
-    hearWord: (word: string) => `Lyssna: ${word}`,
-    // Picked deterministically by date — all about producing spoken Danish.
-    missions: [
-      'Beställ något (kaffe, mat, en biljett) på danska, högt, även om du är ensam.',
-      'Beskriv din morgon i tre danska meningar, högt.',
-      'Prata med någon och säg minst fem meningar på danska.',
-      'Berätta vad du ska göra i helgen, på danska, högt.',
-      'Sammanfatta en nyhet du läst eller hört, på danska.',
-      'Tänk högt på danska medan du lagar mat eller diskar.',
-      'Beskriv vägen hemifrån till närmaste affär, på danska.',
-      'Lyssna på en dansk podd eller TV i tio minuter och härma (shadowa) en mening.',
-      'Formulera tre frågor du skulle kunna ställa till en dansk. Säg dem högt.',
-      'Berätta om något du nyss köpt och varför, på danska.',
-    ],
-    log: {
-      heading: 'Logga dansk input',
-      intro: 'Vad mötte du på danska i dag? Notera gärna nya ord du fångade upp.',
-      sourceLabel: 'Källa',
-      sources: {
-        tv: 'TV/film',
-        podcast: 'Podd/radio',
-        samtal: 'Samtal',
-        laesning: 'Läsning',
-        andet: 'Annat',
-      } as Record<string, string>,
-      noteLabel: 'Anteckning / nya ord',
-      notePlaceholder: 't.ex. "DR Nyheder, nya ord: forsinkelse, aflyst"',
-      add: 'Lägg till',
-      empty: 'Inget loggat än.',
-      remove: 'Ta bort',
-      wordsHint: 'Tips: nya ord du loggar kan senare bli en egen kortlek.',
-    },
   },
 
   // Stød discrimination drill (lesson 01): hear one clip, pick which word of a

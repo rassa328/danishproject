@@ -2,7 +2,7 @@
 title: Backlog sweep, flashcard small fixes and removing Daglig praktik
 owner: rasmus (Claude Code)
 branch: claude/nice-gates-rbxjmr
-status: active
+status: done
 write_set:
   - src/components/FlashcardReviewer.svelte
   - src/components/DailyMission.svelte
@@ -56,3 +56,11 @@ the default") and what this plan solves.
 
 The user picks final wording for items 2 and 3. The texts here are a first
 version, flagged in the hand-over.
+
+# Result (2026-12-18)
+
+All four flashcard items and the removal are in. 392 unit tests pass (three
+tests of the removed store methods were replaced by one that proves legacy
+`missionLog` / `inputLog` data survives a write and a backup round trip),
+typecheck and build are green, and a 12-step Playwright pass over the done
+screen, the caption and the listen reveal passed.

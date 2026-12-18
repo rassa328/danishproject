@@ -240,26 +240,25 @@ describe('Store: resilience', () => {
     expect(s.reviewPerDay).toBe(DEFAULT_SETTINGS.reviewPerDay);
   });
 
-  it('getInputLog backfills ids on legacy entries (unique keys; remove targets one)', () => {
+  it('legacy missionLog / inputLog (removed "Daglig praktik") survive a write untouched', () => {
     const kv = memoryKV();
+    const legacy = {
+      missionLog: { '2026-06-21': true },
+      inputLog: [{ id: 'x', at: 1, source: 'tv', note: 'a' }],
+    };
     kv.setItem(
       'dansk4svensk:srs:v1',
-      JSON.stringify({
-        schemaVersion: 1,
-        srs: {},
-        settings: {},
-        inputLog: [
-          { at: 1, source: 'tv', note: 'a' },
-          { at: 2, source: 'tv', note: 'b' },
-        ],
-      }),
+      JSON.stringify({ schemaVersion: 1, srs: {}, settings: {}, ...legacy }),
     );
     const s = new Store(kv);
-    const log = s.getInputLog();
-    expect(log.every((e) => !!e.id)).toBe(true);
-    expect(new Set(log.map((e) => e.id)).size).toBe(2);
-    s.removeInputEntry(log[0]!.id);
-    expect(s.getInputLog().map((e) => e.note)).toEqual(['b']); // only one removed
+    s.setSettings({ newPerDay: 7 }); // any write
+    const saved = JSON.parse(kv.getItem('dansk4svensk:srs:v1')!);
+    expect(saved.missionLog).toEqual(legacy.missionLog);
+    expect(saved.inputLog).toEqual(legacy.inputLog);
+    // and they still travel in a backup
+    const restored = new Store(memoryKV());
+    expect(restored.importBackup(s.exportBackup()).ok).toBe(true);
+    expect(JSON.parse(restored.exportBackup()).srs.inputLog).toEqual(legacy.inputLog);
   });
 
   it('QuotaExceededError surfaces via WriteResult, never throws', () => {
@@ -312,34 +311,6 @@ describe('Store: non-destructive deck merge (the data-integrity contract)', () =
     s.grade('v1', 'listen', Rating.Good, T0); // same card, other direction
     s.grade('v2', 'produce', Rating.Again, T0);
     expect(s.startedCount()).toBe(2);
-  });
-
-  it('missions + input log: persist, prepend, cap-remove, tolerate old data', () => {
-    const kv = memoryKV();
-    const s = new Store(kv);
-    // missions
-    expect(s.isMissionDone('2026-06-21')).toBe(false);
-    s.setMissionDone('2026-06-21');
-    expect(new Store(kv).isMissionDone('2026-06-21')).toBe(true);
-    s.setMissionDone('2026-06-21', false);
-    expect(s.isMissionDone('2026-06-21')).toBe(false);
-    // input log (newest first, persists, remove by id)
-    s.addInputEntry({ id: 'x', at: 1, source: 'tv', note: 'a' });
-    s.addInputEntry({ id: 'y', at: 2, source: 'podcast', note: 'b' });
-    expect(s.getInputLog().map((e) => e.note)).toEqual(['b', 'a']);
-    expect(new Store(kv).getInputLog().length).toBe(2);
-    s.removeInputEntry('x');
-    expect(s.getInputLog().map((e) => e.note)).toEqual(['b']);
-  });
-
-  it('Phase 6 accessors tolerate older saved data without the new fields', () => {
-    const kv = memoryKV();
-    kv.setItem('dansk4svensk:srs:v1', JSON.stringify({ schemaVersion: 1, srs: {}, settings: {} }));
-    const s = new Store(kv);
-    expect(s.getInputLog()).toEqual([]);
-    expect(s.isMissionDone('2026-06-21')).toBe(false);
-    expect(() => s.addInputEntry({ id: 'a', at: 1, source: 'tv', note: 'x' })).not.toThrow();
-    expect(s.getInputLog().length).toBe(1);
   });
 
   it('export/import backup round-trips', () => {

@@ -25,8 +25,8 @@
   import { UI } from '../lib/strings.ts';
 
   const T = UI.flashcards;
-  // Touch devices get captions without keyboard references (tangenterna 1–4,
-  // enter). SSR-safe: the captions only render post-interaction, after
+  // Touch devices get captions without keyboard or mouse references (1–4,
+  // enter, klicka). SSR-safe: the captions only render post-interaction, after
   // hydration, so the guard never causes a hydration mismatch.
   const coarsePointer =
     typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
@@ -176,6 +176,23 @@
   const doneDue = $derived.by(() => {
     if (!ready || phase !== 'done') return [];
     return dueByDirection({ pool: sessionPool, directions: DIRECTIONS, srs: store, now: now() });
+  });
+  // Done screen: would a scheduled restart serve anything? Hides "Repetera
+  // förfallna" when it could only lead to the "nothing due" card.
+  const canRepeatDue = $derived.by(() => {
+    if (!ready || phase !== 'done') return false;
+    const g = groups.find((x) => x.id === selectedGroupId);
+    return (
+      buildQueue({
+        cards: knownCards,
+        tag,
+        match: g?.match ?? null,
+        direction,
+        srs: store,
+        now: now(),
+        limits: store.getSettings(),
+      }).queue.length > 0
+    );
   });
 
   // "Deck complete" empty state (selected mode has no due cards, nothing was
@@ -835,7 +852,7 @@
               <p class="started"><a href={withBase('lektioner')}>{T.toLessons}</a></p>
             {/if}
             <div class="done-actions">
-              <button type="button" class="text-btn" onclick={() => start(false)}>{T.repeatDue}</button>
+              {#if canRepeatDue}<button type="button" class="text-btn" onclick={() => start(false)}>{T.repeatDue}</button>{/if}
               <button type="button" class="text-btn" onclick={() => start(true)}>{T.practiceFree}</button>
             </div>
           {/if}
@@ -866,24 +883,26 @@
             <!-- Plain replay (not SpeakButton): its aria-label must NOT contain the
                  Danish text, or a screen reader would announce the answer before
                  the learner attempts the exercise. -->
-            {#if promptAudioState === 'none'}
-              <p class="hint" role="status">{T.noPromptAudio}</p>
-              {#if phase === 'prompt'}
+            <!-- Prompt phase only: once the answer is revealed the card below has
+                 its own play button, so these would be a second set of controls. -->
+            {#if phase === 'prompt'}
+              {#if promptAudioState === 'none'}
+                <p class="hint" role="status">{T.noPromptAudio}</p>
                 <button type="button" class="text-btn" onclick={skipCard}>{T.skipCard}</button>
+              {:else if promptAudioState === 'blocked'}
+                <!-- Autoplay denied (no user gesture yet): an explicit play instead of
+                     pretending the clip was heard. The click is the gesture. -->
+                <button type="button" class="voice-btn" onclick={() => playPrompt()} aria-label={T.play}>
+                  {@render voiceGraph()}
+                </button>
+                <button type="button" class="slow" onclick={() => playPrompt(0.75)} title={T.slowReplay}>{@render slowGraph()}{T.slowSpeed}</button>
+              {:else}
+                <button type="button" class="voice-btn" onclick={() => playPrompt()} aria-label={T.replay} title={direction === 'listen-sentence' ? T.replayKeyTitle : undefined}>
+                  {@render voiceGraph()}
+                </button>
+                <button type="button" class="slow" onclick={() => playPrompt(0.75)} title={T.slowReplay}>{@render slowGraph()}{T.slowSpeed}</button>
+                {#if promptAudioState === 'tts'}<span class="tts-hint" title={T.ttsHintTitle}>{T.ttsHint}</span>{/if}
               {/if}
-            {:else if promptAudioState === 'blocked'}
-              <!-- Autoplay denied (no user gesture yet): an explicit play instead of
-                   pretending the clip was heard. The click is the gesture. -->
-              <button type="button" class="voice-btn" onclick={() => playPrompt()} aria-label={T.play}>
-                {@render voiceGraph()}
-              </button>
-              <button type="button" class="slow" onclick={() => playPrompt(0.75)} title={T.slowReplay}>{@render slowGraph()}{T.slowSpeed}</button>
-            {:else}
-              <button type="button" class="voice-btn" onclick={() => playPrompt()} aria-label={T.replay} title={direction === 'listen-sentence' ? T.replayKeyTitle : undefined}>
-                {@render voiceGraph()}
-              </button>
-              <button type="button" class="slow" onclick={() => playPrompt(0.75)} title={T.slowReplay}>{@render slowGraph()}{T.slowSpeed}</button>
-              {#if promptAudioState === 'tts'}<span class="tts-hint" title={T.ttsHintTitle}>{T.ttsHint}</span>{/if}
             {/if}
           {:else if direction === 'cloze'}
             <p class="prompt-caption">{T.clozePrompt}</p>
